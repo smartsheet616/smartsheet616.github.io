@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>스마트시트616 · SmartSheet616</title>
+<meta name="description" content="SmartSheet616 — 모바일·PC 겸용 오프라인 정산 도구" />
+<style>
+  :root {
+    --brand: #0E3B43; --brand-soft: #14505A; --brand-dark: #06262C;
+    --accent: #F08A24; --accent-bg: #FFF3E3; --accent-line: #F3C48D;
+    --bg: #EDF3F4; --card: #FFFFFF; --text: #14262A; --muted: #4F6870; --line: #C6D3D5;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; padding-bottom: env(safe-area-inset-bottom); }
+  body {
+    margin: 0;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.6;
+    -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+  header { background: var(--brand); color: #fff; padding: calc(22px + env(safe-area-inset-top)) 18px 22px; }
+  header .inner { max-width: 720px; margin: 0 auto; }
+  header .brand-en { font-size: 14px; letter-spacing: .04em; color: #C3DBDE; }
+  header h1 { margin: 4px 0 0; font-size: 25px; line-height: 1.3; letter-spacing: -0.02em; }
+  header .sub { font-size: 15px; color: #C3DBDE; margin-top: 6px; }
+  main { max-width: 720px; margin: 0 auto; padding: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px 18px; margin-bottom: 14px; }
+  .card p { margin: 0; font-size: 16px; color: var(--text); }
+  .card p + p { margin-top: 12px; }
+  .note { background: var(--accent-bg); border: 1.5px solid var(--accent-line); border-left: 6px solid var(--accent); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; font-size: 15px; color: var(--text); }
+  .note b { color: #8A4F08; }
+  h2.section { margin: 22px 0 10px; font-size: 18px; color: var(--brand); letter-spacing: -0.01em; }
+  a.tool {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    width: 100%; min-height: 64px; padding: 14px 16px; margin-bottom: 10px;
+    background: var(--brand); color: #fff; text-decoration: none;
+    border-radius: 10px; box-shadow: 0 2px 0 var(--brand-dark);
+  }
+  a.tool:active { transform: translateY(1px); box-shadow: none; }
+  a.tool .t-main { font-size: 17px; font-weight: 800; line-height: 1.35; }
+  a.tool .t-sub { font-size: 13px; color: #C3DBDE; margin-top: 2px; font-weight: 500; }
+  a.tool .t-arrow { font-size: 20px; font-weight: 800; flex: 0 0 auto; }
+  footer { max-width: 720px; margin: 0 auto; padding: 4px 16px 0; font-size: 13px; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <div class="inner">
+    <div class="brand-en">SmartSheet616</div>
+    <h1>스마트시트616</h1>
+    <div class="sub">모바일·PC 겸용 오프라인 정산 도구</div>
+  </div>
+</header>
+
+<main>
+  <div class="note">
+    <b>안내</b> — 구매하신 상품의 안내서·QR코드 링크로 바로 열어 주세요.
+  </div>
+
+  <div class="card">
+    <p>모든 도구는 별도 앱 설치 없이 브라우저에서 바로 실행되며, <b>입력 데이터는 외부 서버가 아닌 고객님 기기(브라우저)에만 안전하게 저장</b>됩니다.</p>
+    <p>링크가 열리지 않으면 인터넷 연결을 확인한 뒤 새로고침해 주세요.</p>
+  </div>
+
+  <h2 class="section">바로 열기</h2>
+
+  <a class="tool" href="/vehicle-log/">
+    <span>
+      <span class="t-main">업무용 승용차 운행기록부 v2</span><br />
+      <span class="t-sub">운행일지 · 유지비 기록 · 정산 (테스트 오픈 중)</span>
+    </span>
+    <span class="t-arrow" aria-hidden="true">›</span>
+  </a>
+</main>
+
+<footer>© SmartSheet616</footer>
+</body>
+</html>
