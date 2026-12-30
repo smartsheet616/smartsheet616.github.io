@@ -1,0 +1,1034 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>프리랜서 원천징수 정산기 2027</title>
+  <style>
+    :root {
+      --brand: #14532D;
+      --brand-soft: #1E6B3D;
+      --brand-dark: #0B3319;
+      --gold: #B45309;
+      --gold-soft: #FBF0DD;
+      --gold-line: #E7C48F;
+      --bg: #EEF4EF;
+      --card: #FFFFFF;
+      --text: #14201A;
+      --muted: #5A6B60;
+      --line: #D5E0D8;
+      --ok: #0E7A5E;
+      --ok-bg: #E6F4EC;
+      --warn: #9A5B0B;
+      --warn-bg: #FEF4E2;
+      --danger: #B3261E;
+      --danger-bg: #FCEAE8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.5; -webkit-font-smoothing: antialiased;
+    }
+    header { background: var(--brand); color: #fff; padding: 16px; }
+    header .inner { max-width: 1040px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    header h1 { margin: 0; font-size: 19px; letter-spacing: -0.02em; }
+    header .sub { font-size: 12px; color: #BFD9C8; margin-top: 2px; }
+    .badge-year { background: var(--gold); color: #fff; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 4px; white-space: nowrap; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 14px; }
+    .tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }
+    .tab-btn { font-size: 13px; font-weight: 700; min-height: 46px; padding: 8px 6px; border-radius: 6px; border: 1px solid var(--line); background: #fff; color: var(--text); cursor: pointer; }
+    .tab-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+    .card h2 { margin: 0 0 8px; font-size: 16px; color: var(--brand); }
+    .card h3 { margin: 0 0 6px; font-size: 14px; color: var(--text); }
+    .muted { color: var(--muted); font-size: 13px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: #fff; border: 1px solid var(--line); border-top: 3px solid var(--brand); border-radius: 6px; padding: 12px; }
+    .kpi.gold { border-top-color: var(--gold); }
+    .kpi.ok { border-top-color: var(--ok); }
+    .kpi.danger { border-top-color: var(--danger); }
+    .kpi .lbl { font-size: 12px; color: var(--muted); }
+    .kpi .val { font-size: 18px; font-weight: 800; margin-top: 4px; color: var(--text); word-break: keep-all; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    label { display: block; font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    /* iOS Safari auto-zoom prevention: always >= 16px */
+    input, select, textarea { width: 100%; font-size: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; min-height: 44px; background: #fff; color: var(--text); font-family: inherit; }
+    textarea { min-height: 96px; resize: vertical; }
+    button { font-size: 15px; font-weight: 700; min-height: 44px; padding: 10px 16px; border-radius: 6px; border: 1px solid var(--brand); background: var(--brand); color: #fff; cursor: pointer; }
+    button:hover { background: var(--brand-soft); }
+    .btn-gold { background: var(--gold); border-color: var(--gold); color: #fff; }
+    .btn-ghost { background: #fff; color: var(--brand); border-color: var(--line); }
+    .btn-danger { background: #fff; color: var(--danger); border-color: #E7BDC2; }
+    .btn-sm { font-size: 14px; padding: 8px 12px; min-height: 44px; }
+    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 4px; white-space: nowrap; }
+    .pill.ok { background: var(--ok-bg); color: var(--ok); }
+    .pill.warn { background: var(--warn-bg); color: var(--warn); }
+    .pill.danger { background: var(--danger-bg); color: var(--danger); }
+    .pill.gold { background: var(--gold-soft); color: #8A3F00; }
+    .pill.muted { background: #EEF2EE; color: var(--muted); }
+    .item { border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-bottom: 10px; background: #fff; }
+    .item-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+    .totals { background: var(--brand); color: #fff; border-radius: 8px; padding: 14px 16px; margin-top: 10px; }
+    .totals .t-row { display: flex; justify-content: space-between; font-size: 14px; padding: 3px 0; gap: 8px; }
+    .totals .t-big { font-size: 20px; font-weight: 800; border-top: 1px solid rgba(255,255,255,0.25); margin-top: 6px; padding-top: 8px; }
+    .totals .t-sub { font-size: 12px; color: #BFD9C8; }
+    .notice-box { background: var(--gold-soft); border-left: 3px solid var(--gold); padding: 10px 12px; border-radius: 4px; font-size: 13px; margin-bottom: 12px; }
+    .template-item { border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-bottom: 10px; background: #fff; }
+    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #14201A; color: #fff; padding: 10px 16px; border-radius: 6px; font-size: 14px; display: none; z-index: 99; max-width: 92%; }
+    /* ── v2: 모바일 안전 여백 · 큰 글씨 · 예시 배너 · 2단계 확인 ── */
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; padding-bottom: env(safe-area-inset-bottom); }
+    [hidden] { display: none !important; }
+    body {
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+      padding-bottom: calc(8px + env(safe-area-inset-bottom));
+      font-size: 16px; line-height: 1.55; overflow-x: hidden;
+    }
+    header { padding: calc(14px + env(safe-area-inset-top)) 16px 14px; }
+    header h1 { font-size: 20px; line-height: 1.35; }
+    header .sub { font-size: 14px; line-height: 1.45; }
+    .wrap { padding: 12px; }
+    .card { overflow: hidden; min-width: 0; }
+    .card h2 { font-size: 19px; line-height: 1.35; margin-bottom: 12px; }
+    .card h3 { font-size: 16px; }
+    .muted { font-size: 15px; line-height: 1.55; }
+    label { font-size: 15px; }
+    .grid-2 > *, .grid-3 > * { min-width: 0; }
+    .tab-btn { font-family: inherit; font-size: 15px; font-weight: 800; min-height: 52px; padding: 8px 4px; border-radius: 8px; line-height: 1.25; }
+    .kpi .lbl { font-size: 13px; }
+    .kpi .val { font-size: 20px; }
+    .notice-box { font-size: 15px; line-height: 1.55; }
+    .totals .t-row { font-size: 15px; }
+    .totals .t-sub { font-size: 14px; }
+
+    /* 입력칸 공통 — 날짜·시간·숫자·선택이 카드 밖으로 넘치지 않게 */
+    input[type="text"], input[type="number"], input[type="date"], input[type="time"], input[type="month"], input[type="search"], select, textarea, input {
+      width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box;
+      -webkit-appearance: none; appearance: none; display: block;
+      font-family: inherit; font-size: 17px; line-height: 1.35; color: var(--text);
+      min-height: 50px; padding: 10px 12px; margin: 0; border-radius: 8px;
+    }
+    input[type="checkbox"], input[type="radio"] { width: 24px; height: 24px; min-height: 24px; padding: 0; display: inline-block; -webkit-appearance: auto; appearance: auto; }
+    input[type="date"], input[type="time"], input[type="month"] { text-align: left; }
+    input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; }
+    input[type="date"]::-webkit-datetime-edit, input[type="time"]::-webkit-datetime-edit { display: block; padding: 0; }
+    select {
+      padding-right: 42px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2314201A' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 13px center;
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand-soft); outline-offset: 1px; }
+    input.file-hidden { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; border: 0; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); }
+    textarea { min-height: 96px; }
+
+    /* 버튼 공통 — <button>과 파일 고르기 <label>이 같은 모양 */
+    button, label.btn {
+      display: inline-flex; align-items: center; justify-content: center; flex-direction: column; gap: 2px;
+      min-height: 50px; padding: 10px 14px; margin: 0; box-sizing: border-box;
+      font-family: inherit; font-size: 16px; font-weight: 800; line-height: 1.35; text-align: center;
+      border-radius: 8px; border: 1.5px solid var(--brand); background: var(--brand); color: #fff;
+      cursor: pointer; text-decoration: none; -webkit-appearance: none; appearance: none;
+    }
+    button:hover { background: var(--brand-soft); }
+    label.btn { background: #fff; color: var(--brand); border-color: var(--line); }
+    .btn-gold, label.btn-gold { background: var(--gold); border-color: var(--gold); color: #fff; }
+    .btn-ghost, label.btn-ghost { background: #fff; color: var(--brand); border-color: var(--line); }
+    .btn-danger, label.btn-danger { background: #fff; color: var(--danger); border-color: #E7BDC2; }
+    .btn-sm { font-size: 15px; padding: 8px 13px; min-height: 44px; flex-direction: row; }
+    .btn-accent { background: var(--gold); border-color: var(--gold); color: #fff; }
+    .btn .btn-main { display: block; }
+    .btn .btn-sub { display: block; font-size: 14px; font-weight: 600; color: inherit; opacity: .82; line-height: 1.35; }
+    .btn.armed, button.armed, label.btn.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .btn.armed .btn-sub { color: #FFE3DF; opacity: 1; }
+    .btn-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 10px; }
+
+    /* 예시 데이터 안내 배너 */
+    .sample-banner { background: var(--gold-soft); border: 2px solid var(--gold-line); border-left: 7px solid var(--gold); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+    .sample-banner .sb-title { display: block; font-size: 18px; font-weight: 800; color: var(--warn); line-height: 1.4; }
+    .sample-banner p { margin: 6px 0 12px; font-size: 15px; color: var(--text); line-height: 1.55; }
+
+    .toast {
+      bottom: calc(20px + env(safe-area-inset-bottom)); padding: 13px 18px; border-radius: 10px;
+      font-size: 15px; line-height: 1.45; display: block; opacity: 0; pointer-events: none;
+      transition: opacity .2s; max-width: calc(100vw - 32px); width: max-content; text-align: center;
+    }
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 640px) {
+      .wrap { padding: 10px; }
+      .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .hide-mobile { display: none; }
+      .row-actions button, .row-actions label.btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="inner">
+      <div>
+        <h1>프리랜서 원천징수 정산기 · 2.2% / 3.3%</h1>
+        <div class="sub">인터넷 없이 폰·PC에서 바로 쓰는 지급 정산·영수증 관리 (기록은 이 기기 안에만 저장)</div>
+      </div>
+      <span class="badge-year" id="yearBadge">2027</span>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="sample-banner no-print" id="sampleBanner" hidden>
+      <b class="sb-title">예시 데이터 체험 중입니다</b>
+      <p id="sampleBannerNote">지금 보이는 거래처·지급·경비 기록은 실제 내 기록이 아닌 예시입니다.</p>
+      <div class="btn-row" style="margin-top:0">
+        <button type="button" class="btn btn-accent" data-twostep="clearSample" data-label="내 기록으로 비우기" data-armed-label="한 번 더 누르면 예시 데이터를 모두 비웁니다" onclick="twoStep('clearSample', doClearSample)">
+          <span class="btn-main">내 기록으로 비우기</span>
+          <span class="btn-sub">예시 거래처·지급·경비 기록을 모두 지우고 빈 장부로 시작</span>
+        </button>
+        <button type="button" class="btn btn-ghost" data-cancel-for="clearSample" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+      </div>
+    </div>
+
+    <div class="tabs no-print">
+      <button type="button" class="tab-btn active" data-tab="calc">① 정산 계산기</button>
+      <button type="button" class="tab-btn" data-tab="payments">② 지급 내역</button>
+      <button type="button" class="tab-btn" data-tab="clients">③ 거래처</button>
+      <button type="button" class="tab-btn" data-tab="expenses">④ 경비 내역</button>
+      <button type="button" class="tab-btn" data-tab="messages">⑤ 문구</button>
+      <button type="button" class="tab-btn" data-tab="settings">⑥ 설정·백업</button>
+    </div>
+
+    <!-- TAB 1: CALCULATOR -->
+    <div id="panel-calc" class="panel active">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="lbl">기준연도 지급액 합계</div><div class="val" id="kpiIncome">0원</div></div>
+        <div class="kpi gold"><div class="lbl">원천징수 합계 (기납부)</div><div class="val" id="kpiTax">0원</div></div>
+        <div class="kpi ok"><div class="lbl">실수령액 합계</div><div class="val" id="kpiNet">0원</div></div>
+        <div class="kpi danger"><div class="lbl">영수증 미수령 건</div><div class="val" id="kpiReceipt">0건</div></div>
+      </div>
+      <div class="notice-box" id="yearLine">기준연도: 2027 · 전환 기준일: 2027-01-01 · 일반 2.2% / 3.3% 유지 직종 3.3%</div>
+
+      <div class="card">
+        <h2>세전 지급액으로 원천징수·실수령액 계산</h2>
+        <div class="grid-3">
+          <div><label for="qDate">지급일</label><input id="qDate" type="date" value="2027-01-15" oninput="quickCalc()" /></div>
+          <div><label for="qJob">직종 구분</label>
+            <select id="qJob" onchange="quickCalc()">
+              <option value="일반 인적용역">일반 인적용역 (2027년 2.2%)</option>
+              <option value="의료·보건">의료·보건 (3.3% 유지)</option>
+              <option value="보험모집">보험모집 (3.3% 유지)</option>
+              <option value="방문판매">방문판매 (3.3% 유지)</option>
+              <option value="음료 계약배달">음료 계약배달 (3.3% 유지)</option>
+            </select>
+          </div>
+          <div><label for="qAmount">지급액 (세전, 원)</label><input id="qAmount" type="number" inputmode="numeric" value="3000000" oninput="quickCalc()" /></div>
+        </div>
+        <div id="quickResult" class="totals"></div>
+      </div>
+
+      <div class="card">
+        <h2>실수령액으로 세전 계약금 역산</h2>
+        <p class="muted">통장에 들어온 금액(실수령액)만 알 때 세전 계약금이 얼마였는지 거꾸로 계산합니다.</p>
+        <div class="grid-3">
+          <div><label for="rDate">지급일</label><input id="rDate" type="date" value="2027-01-15" oninput="reverseCalc()" /></div>
+          <div><label for="rJob">직종 구분</label>
+            <select id="rJob" onchange="reverseCalc()">
+              <option value="일반 인적용역">일반 인적용역 (2027년 2.2%)</option>
+              <option value="의료·보건">의료·보건 (3.3% 유지)</option>
+              <option value="보험모집">보험모집 (3.3% 유지)</option>
+              <option value="방문판매">방문판매 (3.3% 유지)</option>
+              <option value="음료 계약배달">음료 계약배달 (3.3% 유지)</option>
+            </select>
+          </div>
+          <div><label for="rNet">실수령액 (원)</label><input id="rNet" type="number" inputmode="numeric" value="2934000" oninput="reverseCalc()" /></div>
+        </div>
+        <div id="reverseResult" class="totals"></div>
+      </div>
+
+      <div class="card">
+        <h2>5월 종합소득세 참고 비교 (장부 vs 단순경비율 추계)</h2>
+        <p class="muted">기준연도 지급액·경비·기납부 원천징수를 자동으로 모아 예상 세액을 비교합니다. 참고용 추정입니다.</p>
+        <div class="grid-3">
+          <div><label for="sSimple">단순경비율 (%)</label><input id="sSimple" type="number" inputmode="decimal" value="60" oninput="taxCompare()" /></div>
+          <div><label for="sBase">기본공제 (원)</label><input id="sBase" type="number" inputmode="numeric" value="1500000" oninput="taxCompare()" /></div>
+          <div><label for="sExtra">추가 공제 (원)</label><input id="sExtra" type="number" inputmode="numeric" value="0" oninput="taxCompare()" /></div>
+        </div>
+        <div id="taxCompareResult" style="margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: PAYMENTS -->
+    <div id="panel-payments" class="panel">
+      <div class="card">
+        <h2>지급 내역 추가</h2>
+        <div class="grid-3">
+          <div><label for="pDate">지급일</label><input id="pDate" type="date" /></div>
+          <div><label for="pClient">거래처</label><select id="pClient"></select></div>
+          <div><label for="pWork">용역 내용</label><input id="pWork" type="text" placeholder="예: 1월 선금" /></div>
+          <div><label for="pJob">직종 구분 (비우면 거래처 기본값)</label>
+            <select id="pJob">
+              <option value="">거래처 기본값 사용</option>
+              <option value="일반 인적용역">일반 인적용역</option>
+              <option value="의료·보건">의료·보건</option>
+              <option value="보험모집">보험모집</option>
+              <option value="방문판매">방문판매</option>
+              <option value="음료 계약배달">음료 계약배달</option>
+            </select>
+          </div>
+          <div><label for="pAmount">지급액 (세전, 원)</label><input id="pAmount" type="number" inputmode="numeric" placeholder="3000000" /></div>
+          <div><label for="pReceipt">원천징수영수증 상태</label>
+            <select id="pReceipt">
+              <option value="미발급">미발급</option>
+              <option value="요청중">요청중</option>
+              <option value="수령완료">수령완료</option>
+            </select>
+          </div>
+          <div><label for="pPaid">입금 상태</label>
+            <select id="pPaid">
+              <option value="미입금">미입금</option>
+              <option value="입금완료">입금완료</option>
+            </select>
+          </div>
+          <div><label for="pMemo">메모</label><input id="pMemo" type="text" placeholder="예: 지급일 기준 2.2%" /></div>
+        </div>
+        <div class="row-actions"><button type="button" class="btn-gold" onclick="addPayment()">+ 지급 내역 추가</button></div>
+      </div>
+      <div class="card">
+        <h2>지급 내역 목록</h2>
+        <div class="grid-3">
+          <div><label for="payMonthFilter">월 골라 보기</label><input id="payMonthFilter" type="month" onchange="renderPayments()" /></div>
+          <div><label for="payClientFilter">거래처</label><select id="payClientFilter" onchange="renderPayments()"><option value="all">전체 거래처</option></select></div>
+          <div><label for="payReceiptFilter">영수증 상태</label>
+            <select id="payReceiptFilter" onchange="renderPayments()">
+              <option value="all">전체</option>
+              <option value="미수령">미수령 (요청중+미발급)</option>
+              <option value="수령완료">수령완료</option>
+              <option value="미발급">미발급</option>
+              <option value="요청중">요청중</option>
+            </select>
+          </div>
+        </div>
+        <div id="paymentList" style="margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: CLIENTS -->
+    <div id="panel-clients" class="panel">
+      <div class="card">
+        <h2>거래처 추가 (최대 30곳)</h2>
+        <div class="grid-3">
+          <div><label for="cName">거래처명</label><input id="cName" type="text" placeholder="예: 하늘미디어" /></div>
+          <div><label for="cContact">담당자</label><input id="cContact" type="text" placeholder="예: 박하늘" /></div>
+          <div><label for="cPhone">연락처 (뒷4자리만도 OK)</label><input id="cPhone" type="text" placeholder="0000" /></div>
+          <div><label for="cBizNo">사업자등록번호</label><input id="cBizNo" type="text" placeholder="000-00-00000" /></div>
+          <div><label for="cJob">기본 직종 구분</label>
+            <select id="cJob">
+              <option value="일반 인적용역">일반 인적용역</option>
+              <option value="의료·보건">의료·보건</option>
+              <option value="보험모집">보험모집</option>
+              <option value="방문판매">방문판매</option>
+              <option value="음료 계약배달">음료 계약배달</option>
+            </select>
+          </div>
+          <div><label for="cSettle">정산일</label><input id="cSettle" type="text" placeholder="예: 매월 25일" /></div>
+          <div><label for="cMemo">메모</label><input id="cMemo" type="text" placeholder="예: 콘텐츠 상시" /></div>
+        </div>
+        <div class="row-actions"><button type="button" class="btn-gold" onclick="addClient()">+ 거래처 추가</button></div>
+      </div>
+      <div class="card">
+        <h2>거래처 목록</h2>
+        <div id="clientList"></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: EXPENSES -->
+    <div id="panel-expenses" class="panel">
+      <div class="card">
+        <h2>경비 내역 추가</h2>
+        <div class="grid-3">
+          <div><label for="xDate">날짜</label><input id="xDate" type="date" /></div>
+          <div><label for="xCat">경비 항목</label>
+            <select id="xCat">
+              <option>사무용품</option><option>통신비</option><option>교통비</option><option>식대</option>
+              <option>소프트웨어·구독</option><option>장비 구입</option><option>광고비</option>
+              <option>세금·수수료</option><option>교육·도서</option><option>기타</option>
+            </select>
+          </div>
+          <div><label for="xWhere">사용처 · 거래처</label><input id="xWhere" type="text" placeholder="예: Adobe 구독" /></div>
+          <div><label for="xAmount">금액 (원)</label><input id="xAmount" type="number" inputmode="numeric" placeholder="22000" /></div>
+          <div><label for="xProof">증빙</label>
+            <select id="xProof"><option>카드</option><option>세금계산서</option><option>현금영수증</option><option>간이영수증</option><option>없음</option></select>
+          </div>
+          <div><label for="xMemo">메모</label><input id="xMemo" type="text" placeholder="예: 디자인 툴 월 구독" /></div>
+        </div>
+        <div class="row-actions"><button type="button" class="btn-gold" onclick="addExpense()">+ 경비 추가</button></div>
+      </div>
+      <div class="card">
+        <h2>경비 목록</h2>
+        <div id="expenseList"></div>
+      </div>
+    </div>
+
+    <!-- TAB 5: MESSAGES -->
+    <div id="panel-messages" class="panel">
+      <div class="card">
+        <h2>요청 · 독촉 문구 자동 완성</h2>
+        <p class="muted">영수증이 아직 없거나 입금이 안 된 지급 건을 고르면 문구가 자동으로 채워집니다.</p>
+        <div class="grid-2">
+          <div><label for="msgPay">지급 건 선택</label><select id="msgPay" onchange="renderMessages()"></select></div>
+        </div>
+        <div id="msgList" style="margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <!-- TAB 6: SETTINGS -->
+    <div id="panel-settings" class="panel">
+      <div class="card">
+        <h2>프리랜서 정보 · 세율 기준</h2>
+        <div class="grid-3">
+          <div><label for="tName">이름</label><input id="tName" type="text" /></div>
+          <div><label for="tBizNo">사업자등록번호(있으면)</label><input id="tBizNo" type="text" /></div>
+          <div><label for="tField">업종·분야</label><input id="tField" type="text" /></div>
+          <div><label for="tPhone">전화번호</label><input id="tPhone" type="text" /></div>
+          <div><label for="tEmail">이메일</label><input id="tEmail" type="text" /></div>
+          <div><label for="tAddress">주소</label><input id="tAddress" type="text" /></div>
+          <div><label for="tYear">기준연도</label>
+            <select id="tYear" onchange="applyYearForm()">
+              <option value="2026">2026년</option>
+              <option value="2027">2027년</option>
+              <option value="2028">2028년</option>
+            </select>
+          </div>
+          <div><label for="tSwitch">전환 기준일 (2.2% 시작일)</label><input id="tSwitch" type="date" /></div>
+          <div><label for="tSimple">단순경비율 (%)</label><input id="tSimple" type="number" inputmode="decimal" /></div>
+          <div><label for="tBase">기본공제 (원)</label><input id="tBase" type="number" inputmode="numeric" /></div>
+          <div><label for="tExtra">추가 공제 (원)</label><input id="tExtra" type="number" inputmode="numeric" /></div>
+          <div><label for="tCredit">세액공제 (원, 참고)</label><input id="tCredit" type="number" inputmode="numeric" /></div>
+        </div>
+        <div class="row-actions"><button type="button" onclick="saveSettings()">설정 저장하기</button></div>
+        <div id="rateInfo" class="muted" style="margin-top:10px;"></div>
+      </div>
+      <div class="card">
+        <h2>백업 · 새해 시작</h2>
+        <div class="row-actions">
+          <button type="button" class="btn-ghost" onclick="exportBackup()">내 기록 저장해 두기 (백업 파일, JSON)</button>
+          <label class="btn btn-ghost" role="button" tabindex="0" for="fileInput">백업 불러오기</label>
+          <input id="fileInput" class="file-hidden" type="file" accept=".json,application/json" onchange="importBackup(event)" />
+          <button type="button" class="btn-ghost" onclick="exportCsv()">엑셀용 표 파일(CSV)로 내보내기</button>
+        </div>
+        <div class="row-actions">
+          <button type="button" class="btn btn-ghost" data-twostep="resetLogs" data-label="새해·새 사업장 시작 (설정·거래처 유지, 지급·경비 내역만 비우기)" data-armed-label="한 번 더 누르면 지급·경비 내역만 비워집니다" onclick="twoStep('resetLogs', doResetLogsOnly)">
+            <span class="btn-main">새해·새 사업장 시작 (설정·거래처 유지, 지급·경비 내역만 비우기)</span>
+            <span class="btn-sub">프리랜서 정보·거래처는 그대로, 지급·경비 내역만 비우기</span>
+          </button>
+          <button type="button" class="btn btn-ghost" data-cancel-for="resetLogs" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+          <button type="button" class="btn btn-danger" data-twostep="loadSample" data-label="예시 데이터 다시 넣기" data-armed-label="한 번 더 누르면 예시 데이터로 바뀝니다" onclick="twoStep('loadSample', doLoadSample)">
+            <span class="btn-main">예시 데이터 다시 넣기</span>
+            <span class="btn-sub">가상 거래처 6곳·지급 16건·경비 8건으로 되돌리기 (지금 기록은 사라짐)</span>
+          </button>
+          <button type="button" class="btn btn-ghost" data-cancel-for="loadSample" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+        </div>
+        <p class="muted" style="margin-top:10px;">
+          • 백업 파일을 옮길 때는 카카오톡에서 바로 누르지 말고, 폰에 저장한 뒤 이 화면의 [백업 불러오기]로 선택하세요.<br>
+          • 갤럭시는 [내 파일]에서 크롬·삼성 인터넷으로 열고, 아이폰은 전용 웹 링크를 [홈 화면에 추가]해 쓰는 것이 가장 안정적입니다. (오프라인 파일은 아이폰 [파일] 앱에서 바로 열리지 않을 수 있습니다)<br>
+          • 세금 계산은 참고용이며, 실제 신고는 세무사·홈택스 안내를 우선하세요.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const SAMPLE = {"settings": {"name": "이샘플", "bizNo": "000-00-00000", "address": "대구광역시 ○○구 ○○로 00", "phone": "010-0000-0000", "email": "sample@example.com", "field": "콘텐츠 기획·디자인 프리랜서", "year": 2027, "switchDate": "2027-01-01", "simpleRate": 0.6, "baseDeduction": 1500000, "extraDeduction": 0, "taxCredit": 0}, "clients": [{"id": 1, "code": "C001", "name": "하늘미디어", "contact": "박하늘", "phone": "010-0000-0001", "bizNo": "000-00-00001", "defaultJob": "일반 인적용역", "settleDay": "매월 5일·25일", "memo": "콘텐츠 기획·대본 상시"}, {"id": 2, "code": "C002", "name": "소소스튜디오", "contact": "이소소", "phone": "010-0000-0002", "bizNo": "000-00-00002", "defaultJob": "일반 인적용역", "settleDay": "월말 정산", "memo": "카드뉴스·브랜딩 디자인"}, {"id": 3, "code": "C003", "name": "온도학원", "contact": "김온도", "phone": "010-0000-0003", "bizNo": "000-00-00003", "defaultJob": "일반 인적용역", "settleDay": "매월 12일", "memo": "입시·특강 강의"}, {"id": 4, "code": "C004", "name": "튼튼보험대리점", "contact": "최튼튼", "phone": "010-0000-0004", "bizNo": "000-00-00004", "defaultJob": "보험모집", "settleDay": "매월 15일", "memo": "보험모집 수당 (3.3% 유지)"}, {"id": 5, "code": "C005", "name": "싱싱음료 유통", "contact": "오싱싱", "phone": "010-0000-0005", "bizNo": "000-00-00005", "defaultJob": "음료 계약배달", "settleDay": "매월 18일", "memo": "음료 계약배달 (3.3% 유지)"}, {"id": 6, "code": "C006", "name": "대구온의원", "contact": "윤온", "phone": "010-0000-0006", "bizNo": "000-00-00006", "defaultJob": "의료·보건", "settleDay": "매월 20일", "memo": "건강강좌 (3.3% 유지)"}], "payments": [{"id": 1, "date": "2026-11-10", "clientId": 1, "work": "콘텐츠 기획", "job": "", "amount": 3000000, "receipt": "수령완료", "receiptDate": "2026-11-12", "paid": "입금완료", "memo": ""}, {"id": 2, "date": "2026-11-25", "clientId": 2, "work": "카드뉴스 디자인", "job": "", "amount": 1500000, "receipt": "수령완료", "receiptDate": "2026-11-28", "paid": "입금완료", "memo": ""}, {"id": 3, "date": "2026-11-30", "clientId": 3, "work": "입시 특강", "job": "", "amount": 1200000, "receipt": "요청중", "receiptDate": "", "paid": "입금완료", "memo": "메일로 재요청 예정"}, {"id": 4, "date": "2026-12-05", "clientId": 1, "work": "유튜브 대본", "job": "", "amount": 2500000, "receipt": "수령완료", "receiptDate": "2026-12-08", "paid": "입금완료", "memo": ""}, {"id": 5, "date": "2026-12-15", "clientId": 2, "work": "브랜딩 디자인", "job": "", "amount": 2000000, "receipt": "수령완료", "receiptDate": "2026-12-18", "paid": "입금완료", "memo": ""}, {"id": 6, "date": "2026-12-20", "clientId": 3, "work": "겨울특강", "job": "", "amount": 1600000, "receipt": "미발급", "receiptDate": "", "paid": "입금완료", "memo": "12월 정산분"}, {"id": 7, "date": "2026-12-24", "clientId": 4, "work": "보험모집 수당", "job": "", "amount": 800000, "receipt": "수령완료", "receiptDate": "2026-12-26", "paid": "입금완료", "memo": "예외 직종 3.3%"}, {"id": 8, "date": "2026-12-31", "clientId": 1, "work": "12월 정산", "job": "", "amount": 2800000, "receipt": "수령완료", "receiptDate": "2027-01-02", "paid": "입금완료", "memo": "지급일 12/31 → 3.3% 적용"}, {"id": 9, "date": "2027-01-05", "clientId": 1, "work": "1월 선금", "job": "", "amount": 3000000, "receipt": "미발급", "receiptDate": "", "paid": "입금완료", "memo": "2027 지급분 → 2.2%"}, {"id": 10, "date": "2027-01-08", "clientId": 2, "work": "캠페인 디자인", "job": "", "amount": 1800000, "receipt": "요청중", "receiptDate": "", "paid": "입금완료", "memo": "2027 지급분 → 2.2%"}, {"id": 11, "date": "2027-01-12", "clientId": 3, "work": "신년 특강", "job": "", "amount": 1500000, "receipt": "미발급", "receiptDate": "", "paid": "입금완료", "memo": ""}, {"id": 12, "date": "2027-01-15", "clientId": 4, "work": "12월 수당", "job": "", "amount": 900000, "receipt": "수령완료", "receiptDate": "2027-01-17", "paid": "입금완료", "memo": "보험모집 → 3.3% 유지"}, {"id": 13, "date": "2027-01-18", "clientId": 5, "work": "배달 판매", "job": "", "amount": 700000, "receipt": "요청중", "receiptDate": "", "paid": "미입금", "memo": "음료 계약배달 → 3.3% 유지"}, {"id": 14, "date": "2027-01-20", "clientId": 6, "work": "건강강좌", "job": "", "amount": 1000000, "receipt": "미발급", "receiptDate": "", "paid": "미입금", "memo": "의료·보건 → 3.3% 유지"}, {"id": 15, "date": "2027-01-25", "clientId": 1, "work": "1월 잔금", "job": "", "amount": 2500000, "receipt": "미발급", "receiptDate": "", "paid": "미입금", "memo": ""}, {"id": 16, "date": "2027-01-28", "clientId": 2, "work": "추가 디자인", "job": "", "amount": 1200000, "receipt": "미발급", "receiptDate": "", "paid": "미입금", "memo": ""}], "expenses": [{"id": 1, "date": "2027-01-03", "category": "소프트웨어·구독", "where": "Adobe 구독", "amount": 22000, "proof": "카드", "memo": "디자인 툴 월 구독"}, {"id": 2, "date": "2027-01-05", "category": "통신비", "where": "인터넷·휴대폰", "amount": 55000, "proof": "카드", "memo": ""}, {"id": 3, "date": "2027-01-08", "category": "사무용품", "where": "문구·용지", "amount": 48000, "proof": "카드", "memo": ""}, {"id": 4, "date": "2027-01-12", "category": "교통비", "where": "대구 시내 미팅", "amount": 32000, "proof": "카드", "memo": "거래처 미팅"}, {"id": 5, "date": "2027-01-15", "category": "식대", "where": "프로젝트 미팅", "amount": 25000, "proof": "카드", "memo": "사업 관련 식대"}, {"id": 6, "date": "2027-01-18", "category": "장비 구입", "where": "외장 SSD 1TB", "amount": 350000, "proof": "카드", "memo": "작업 백업용"}, {"id": 7, "date": "2027-01-22", "category": "광고비", "where": "블로그·SNS 광고", "amount": 100000, "proof": "현금영수증", "memo": ""}, {"id": 8, "date": "2027-01-26", "category": "세금·수수료", "where": "사업용 계좌 수수료", "amount": 15000, "proof": "간이영수증", "memo": ""}]};
+    const STORE_KEY = "freelancer_tax_2027_v1";
+    const LOCAL_RATE = 0.10;
+    const TAX_BRACKETS = [
+      [0, 0.06, 0], [14000000, 0.15, 1260000], [50000000, 0.24, 5760000], [88000000, 0.35, 15440000],
+      [150000000, 0.38, 19940000], [300000000, 0.40, 25940000], [500000000, 0.42, 35940000], [1000000000, 0.45, 65940000]
+    ];
+    let state = null;
+    let armedKey = null;
+    let toastTimer = null;
+
+    function clone(o) { return JSON.parse(JSON.stringify(o)); }
+    function sampleData() {
+      const s = clone(SAMPLE);
+      s.isSample = true;
+      return s;
+    }
+    function blankState() {
+      return {
+        isSample: false,
+        settings: {
+          name: "", bizNo: "", address: "", phone: "", email: "", field: "",
+          year: 2027, switchDate: "2027-01-01", simpleRate: 0.60,
+          baseDeduction: 1500000, extraDeduction: 0, taxCredit: 0
+        },
+        clients: [], payments: [], expenses: []
+      };
+    }
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.settings && Array.isArray(parsed.clients) && Array.isArray(parsed.payments) && Array.isArray(parsed.expenses)) {
+            if (typeof parsed.isSample !== "boolean") parsed.isSample = false;
+            state = parsed; return;
+          }
+        }
+      } catch (e) {}
+      state = sampleData();
+    }
+    function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }
+
+    /* ── 2단계 확인(화면 안) · 예시 데이터 배너 ── */
+    function twoStep(key, fn) {
+      if (armedKey !== key) {
+        armedKey = key;
+        refreshLists();
+        refreshStaticUI();
+        toast("한 번 더 누르면 실행됩니다. [취소]를 누르면 그만둡니다");
+        return;
+      }
+      armedKey = null;
+      refreshLists();
+      refreshStaticUI();
+      fn();
+    }
+    function cancelArmed() {
+      if (!armedKey) return;
+      armedKey = null;
+      refreshLists();
+      refreshStaticUI();
+      toast("취소했습니다");
+    }
+    function refreshLists() { renderPayments(); renderClients(); renderExpenses(); }
+    function refreshStaticUI() {
+      const btns = document.querySelectorAll("[data-twostep]");
+      for (let i = 0; i < btns.length; i++) {
+        const b = btns[i];
+        const key = b.getAttribute("data-twostep");
+        const on = armedKey === key;
+        b.classList.toggle("armed", on);
+        const main = (typeof b.querySelector === "function") ? b.querySelector(".btn-main") : null;
+        if (main) main.textContent = on ? b.getAttribute("data-armed-label") : b.getAttribute("data-label");
+      }
+      const cancels = document.querySelectorAll("[data-cancel-for]");
+      for (let i = 0; i < cancels.length; i++) cancels[i].hidden = armedKey !== cancels[i].getAttribute("data-cancel-for");
+      renderSampleBannerNote();
+    }
+    function renderSampleBannerNote() {
+      const note = document.getElementById("sampleBannerNote");
+      if (!note || !state || !state.isSample) return;
+      const c = state.clients.length, p = state.payments.length, x = state.expenses.length;
+      if (armedKey === "clearSample") {
+        note.textContent = "정말 비울까요? 예시 거래처 " + c + "곳 · 지급 " + p + "건 · 경비 " + x + "건이 모두 지워지고 빈 장부가 됩니다. [취소 — 그만두기]를 누르면 그대로 남습니다.";
+      } else {
+        note.textContent = "지금 보이는 거래처 " + c + "곳 · 지급 " + p + "건 · 경비 " + x + "건은 실제 기록이 아닌 예시입니다. 내 거래처를 추가하거나 [내 기록으로 비우기]를 누르면 예시가 사라지고 내 기록만 남습니다.";
+      }
+    }
+    function renderSampleBanner() {
+      const b = document.getElementById("sampleBanner");
+      if (!b) return;
+      const on = !!(state && state.isSample);
+      b.hidden = !on;
+      if (on) renderSampleBannerNote();
+    }
+    function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+    function fmt(n) { return Math.round(Number(n) || 0).toLocaleString("ko-KR") + "원"; }
+    function signFmt(n) { const v = Math.round(Number(n) || 0); return (v > 0 ? "+" : "") + v.toLocaleString("ko-KR") + "원"; }
+    function floor10(v) { return Math.floor(v / 10) * 10; }
+    function todayStr() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+    function clientById(id) { return state.clients.find(c => c.id === Number(id)); }
+
+    // 소득세율 (지방세 별도): 지급일이 전환일 이전이면 3% (3.3% 합계), 이후 일반은 2%, 예외 직종은 3%
+    function incomeTaxRate(dateStr, job) {
+      const sw = state.settings.switchDate || "2027-01-01";
+      if (!dateStr) return 0.03;
+      if (dateStr < sw) return 0.03;
+      return job === "일반 인적용역" ? 0.02 : 0.03;
+    }
+    function calcWithholding(amount, rate) {
+      const amt = Number(amount) || 0;
+      const income = floor10(amt * rate);
+      const local = floor10(income * LOCAL_RATE);
+      return { income: income, local: local, total: income + local, net: amt - income - local };
+    }
+    function paymentJob(p) {
+      if (p.job) return p.job;
+      const c = clientById(p.clientId);
+      return c && c.defaultJob ? c.defaultJob : "일반 인적용역";
+    }
+    function paymentCalc(p) {
+      const job = paymentJob(p);
+      const rate = incomeTaxRate(p.date, job);
+      const wh = calcWithholding(p.amount, rate);
+      const base33 = calcWithholding(p.amount, 0.03);
+      return { job: job, rate: rate, ...wh, base33: base33.total, diff: base33.total - wh.total };
+    }
+    function yearPayments() {
+      const y = String(state.settings.year);
+      return state.payments.filter(p => (p.date || "").slice(0, 4) === y);
+    }
+    function yearExpenses() {
+      const y = String(state.settings.year);
+      return state.expenses.filter(x => (x.date || "").slice(0, 4) === y);
+    }
+
+    // ── Quick calculator ──
+    function quickCalc() {
+      const d = document.getElementById("qDate").value;
+      const job = document.getElementById("qJob").value;
+      const amount = Number(document.getElementById("qAmount").value) || 0;
+      const rate = incomeTaxRate(d, job);
+      const wh = calcWithholding(amount, rate);
+      const b33 = calcWithholding(amount, 0.03);
+      const totalRate = (rate * (1 + LOCAL_RATE) * 100).toFixed(1);
+      const basis = (d && d < (state.settings.switchDate || "2027-01-01"))
+        ? "지급일이 전환 기준일 이전 → 3.3% 적용"
+        : (job === "일반 인적용역" ? "2027-01-01 이후 일반 인적용역 → 2.2% 적용" : "3.3% 유지 직종 → 3.3% 적용");
+      document.getElementById("quickResult").innerHTML = `
+        <div class="t-row"><span>적용 기준</span><span>${basis}</span></div>
+        <div class="t-row"><span>소득세율 (${esc(job)})</span><span>${(rate * 100).toFixed(1)}% · 합계 ${totalRate}%</span></div>
+        <div class="t-row"><span>소득세 (10원 미만 절사)</span><span>${fmt(wh.income)}</span></div>
+        <div class="t-row"><span>지방소득세 (소득세 × 10%)</span><span>${fmt(wh.local)}</span></div>
+        <div class="t-row"><span>원천징수 합계</span><span>-${fmt(wh.total)}</span></div>
+        <div class="t-row t-big"><span>실수령액</span><span>${fmt(wh.net)}</span></div>
+        <div class="t-row"><span>3.3% 기준 원천징수였다면</span><span>${fmt(b33.total)}</span></div>
+        <div class="t-row"><span>3.3% 대비 덜 뗀 금액</span><span>${fmt(b33.total - wh.total)}</span></div>
+        <div class="t-sub">소득세법 제129조 제1항 제3호(법률 제22151호) · 지급일 기준 · 참고용 계산</div>`;
+    }
+
+    function reverseCalc() {
+      const d = document.getElementById("rDate").value;
+      const job = document.getElementById("rJob").value;
+      const netTarget = Number(document.getElementById("rNet").value) || 0;
+      const rate = incomeTaxRate(d, job);
+      let lo = 0, hi = Math.max(netTarget * 2, 1000);
+      for (let i = 0; i < 60; i++) {
+        const mid = Math.floor((lo + hi) / 2);
+        const net = calcWithholding(mid, rate).net;
+        if (net <= netTarget) lo = mid; else hi = mid;
+      }
+      const gross = lo;
+      const wh = calcWithholding(gross, rate);
+      const diff = netTarget - wh.net;
+      document.getElementById("reverseResult").innerHTML = `
+        <div class="t-row"><span>실수령액 입력</span><span>${fmt(netTarget)}</span></div>
+        <div class="t-row t-big"><span>세전 계약금 (역산)</span><span>${fmt(gross)}</span></div>
+        <div class="t-row"><span>소득세 + 지방소득세</span><span>${fmt(wh.income)} + ${fmt(wh.local)} = ${fmt(wh.total)}</span></div>
+        <div class="t-row"><span>검산: 세전 − 원천징수</span><span>${fmt(wh.net)} ${diff !== 0 ? "(입력값과 " + Math.abs(diff) + "원 차이 · 10원 절사 때문)" : "(일치)"}</span></div>
+        <div class="t-sub">10원 미만 절사 때문에 실수령액이 딱 떨어지지 않으면 10원 안팎 차이가 날 수 있습니다.</div>`;
+    }
+
+    function taxByBracket(taxBase) {
+      const tb = Math.max(0, taxBase);
+      if (tb <= 0) return 0;
+      let b = TAX_BRACKETS[0];
+      for (const row of TAX_BRACKETS) { if (tb >= row[0]) b = row; }
+      return Math.max(0, Math.round(tb * b[1] - b[2]));
+    }
+
+    function taxCompare() {
+      const income = yearPayments().reduce((a, p) => a + (Number(p.amount) || 0), 0);
+      const expense = yearExpenses().reduce((a, x) => a + (Number(x.amount) || 0), 0);
+      const withheld = yearPayments().reduce((a, p) => a + paymentCalc(p).total, 0);
+      const simple = (Number(document.getElementById("sSimple").value) || 0) / 100;
+      const base = Number(document.getElementById("sBase").value) || 0;
+      const extra = Number(document.getElementById("sExtra").value) || 0;
+      const credit = Number(state.settings.taxCredit) || 0;
+      const bookIncome = Math.max(0, income - expense);
+      const estIncome = Math.round(income * (1 - simple));
+      const bookTaxBase = Math.max(0, bookIncome - base - extra);
+      const estTaxBase = Math.max(0, estIncome - base - extra);
+      const bookTax = taxByBracket(bookTaxBase);
+      const estTax = taxByBracket(estTaxBase);
+      const bookLocal = Math.round(bookTax * LOCAL_RATE);
+      const estLocal = Math.round(estTax * LOCAL_RATE);
+      const bookPay = bookTax + bookLocal - credit - withheld;
+      const estPay = estTax + estLocal - credit - withheld;
+      const winner = bookPay <= estPay ? "장부 방식 (실제 경비 증빙)" : "단순경비율 추계";
+      document.getElementById("taxCompareResult").innerHTML = `
+        <div class="grid-2">
+          <div class="item">
+            <h3>장부 방식 (경비 실비)</h3>
+            <div class="muted">연간 수입 ${fmt(income)} · 경비 ${fmt(expense)}</div>
+            <div class="muted">소득금액 ${fmt(bookIncome)} · 과세표준 ${fmt(bookTaxBase)}</div>
+            <div class="muted">산출세액 ${fmt(bookTax)} + 지방소득세 ${fmt(bookLocal)}</div>
+            <div class="muted">기납부 원천징수 ${fmt(withheld)}</div>
+            <div style="margin-top:6px;"><strong>예상 ${bookPay >= 0 ? "추가납부" : "환급"} ${fmt(Math.abs(bookPay))}</strong></div>
+          </div>
+          <div class="item">
+            <h3>단순경비율 추계 (${(simple * 100).toFixed(1)}%)</h3>
+            <div class="muted">연간 수입 ${fmt(income)} · 추계 경비 ${fmt(income - estIncome)}</div>
+            <div class="muted">소득금액 ${fmt(estIncome)} · 과세표준 ${fmt(estTaxBase)}</div>
+            <div class="muted">산출세액 ${fmt(estTax)} + 지방소득세 ${fmt(estLocal)}</div>
+            <div class="muted">기납부 원천징수 ${fmt(withheld)}</div>
+            <div style="margin-top:6px;"><strong>예상 ${estPay >= 0 ? "추가납부" : "환급"} ${fmt(Math.abs(estPay))}</strong></div>
+          </div>
+        </div>
+        <div class="notice-box" style="margin-top:10px;">예상 납부세액이 적은 쪽: <strong>${winner}</strong> · 참고용 추정이며 실제 신고는 세무사 확인을 권합니다.</div>`;
+    }
+
+    // ── Payments ──
+    function fillClientSelects() {
+      const opts = state.clients.map(c => `<option value="${c.id}">${esc(c.name)}${c.contact ? " (" + esc(c.contact) + ")" : ""}</option>`).join("");
+      const psel = document.getElementById("pClient");
+      const prev = psel.value;
+      psel.innerHTML = opts || `<option value="">거래처를 먼저 등록해 주세요</option>`;
+      if (prev && state.clients.some(c => String(c.id) === prev)) psel.value = prev;
+      const f = document.getElementById("payClientFilter");
+      const prevF = f.value;
+      f.innerHTML = `<option value="all">전체 거래처</option>` + state.clients.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+      if (prevF && (prevF === "all" || state.clients.some(c => String(c.id) === prevF))) f.value = prevF;
+    }
+    function addPayment() {
+      const clientId = Number(document.getElementById("pClient").value);
+      if (!clientId) { toast("거래처를 먼저 등록해 주세요."); return; }
+      const amount = Number(document.getElementById("pAmount").value) || 0;
+      if (amount <= 0) { toast("지급액을 입력해 주세요."); return; }
+      state.payments.push({
+        id: Date.now(), date: document.getElementById("pDate").value || todayStr(), clientId: clientId,
+        work: document.getElementById("pWork").value.trim(), job: document.getElementById("pJob").value,
+        amount: amount, receipt: document.getElementById("pReceipt").value,
+        receiptDate: "", paid: document.getElementById("pPaid").value, memo: document.getElementById("pMemo").value.trim()
+      });
+      document.getElementById("pWork").value = ""; document.getElementById("pAmount").value = ""; document.getElementById("pMemo").value = "";
+      save(); renderAll(); toast("지급 내역을 추가했습니다!");
+    }
+    function removePayment(id) {
+      const key = "pay:" + id;
+      if (armedKey !== key) { armedKey = key; refreshLists(); refreshStaticUI(); toast("한 번 더 누르면 이 지급 내역이 지워집니다"); return; }
+      armedKey = null;
+      state.payments = state.payments.filter(p => p.id !== id);
+      save(); renderAll(); toast("지급 내역을 지웠습니다.");
+    }
+    function toggleReceipt(id) {
+      const p = state.payments.find(x => x.id === id);
+      if (!p) return;
+      p.receipt = p.receipt === "수령완료" ? "요청중" : "수령완료";
+      if (p.receipt === "수령완료" && !p.receiptDate) p.receiptDate = todayStr();
+      save(); renderAll(); toast(p.receipt === "수령완료" ? "영수증 수령완료로 바꿨습니다." : "영수증 요청중으로 바꿨습니다.");
+    }
+    function togglePaid(id) {
+      const p = state.payments.find(x => x.id === id);
+      if (!p) return;
+      p.paid = p.paid === "입금완료" ? "미입금" : "입금완료";
+      save(); renderAll(); toast(p.paid + "으로 바꿨습니다.");
+    }
+    function renderPayments() {
+      const mf = document.getElementById("payMonthFilter").value;
+      const cf = document.getElementById("payClientFilter").value;
+      const rf = document.getElementById("payReceiptFilter").value;
+      const list = state.payments.filter(p => {
+        if (mf && (p.date || "").slice(0, 7) !== mf) return false;
+        if (cf !== "all" && String(p.clientId) !== cf) return false;
+        if (rf === "미수령" && p.receipt === "수령완료") return false;
+        if (rf === "수령완료" && p.receipt !== "수령완료") return false;
+        if (rf === "미발급" && p.receipt !== "미발급") return false;
+        if (rf === "요청중" && p.receipt !== "요청중") return false;
+        return true;
+      }).sort((a, b) => a.date < b.date ? 1 : (a.date > b.date ? -1 : b.id - a.id));
+      const box = document.getElementById("paymentList");
+      if (!list.length) { box.innerHTML = `<div class="muted">조건에 맞는 지급 내역이 없습니다.</div>`; return; }
+      box.innerHTML = list.map(p => {
+        const c = clientById(p.clientId);
+        const x = paymentCalc(p);
+        const rateTxt = (x.rate * 100).toFixed(1) + "%";
+        const recPill = p.receipt === "수령완료" ? `<span class="pill ok">영수증 수령완료</span>` : (p.receipt === "요청중" ? `<span class="pill warn">영수증 요청중</span>` : `<span class="pill danger">영수증 미발급</span>`);
+        const paidPill = p.paid === "입금완료" ? `<span class="pill ok">입금완료</span>` : `<span class="pill muted">미입금</span>`;
+        const armed = armedKey === "pay:" + p.id;
+        return `<div class="item">
+          <div class="item-head">
+            <div><strong>${esc(p.date)}</strong> · ${esc(c ? c.name : "?")} · ${esc(p.work || "용역")}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+              <button type="button" class="btn-sm btn-danger${armed ? " armed" : ""}" onclick="removePayment(${p.id})">${armed ? "한 번 더 누르면 삭제" : "지우기"}</button>
+              ${armed ? `<button type="button" class="btn-sm btn-ghost" onclick="cancelArmed()">취소</button>` : ""}
+            </div>
+          </div>
+          <div><strong>${fmt(p.amount)}</strong> <span class="muted">→ 원천징수 ${fmt(x.total)} (소득세 ${rateTxt}) → 실수령 ${fmt(x.net)}</span></div>
+          <div class="muted">직종 ${esc(x.job)} · 3.3% 대비 차액 ${fmt(x.diff)} ${p.memo ? " · " + esc(p.memo) : ""}</div>
+          <div style="margin-top:6px;">${recPill} ${paidPill}
+            <button type="button" class="btn-sm btn-ghost" onclick="toggleReceipt(${p.id})" style="margin-left:6px;">영수증 상태 바꾸기</button>
+            <button type="button" class="btn-sm btn-ghost" onclick="togglePaid(${p.id})">입금 상태 바꾸기</button>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    // ── Clients ──
+    function addClient() {
+      if (state.clients.length >= 30) { toast("거래처는 최대 30곳까지 등록할 수 있습니다."); return; }
+      const name = document.getElementById("cName").value.trim();
+      if (!name) { toast("거래처명을 입력해 주세요."); return; }
+      if (state.clients.some(c => c.name === name)) { toast("같은 거래처명이 이미 있습니다."); return; }
+      const wasSample = state.isSample === true;
+      if (wasSample) { state = blankState(); armedKey = null; }
+      state.isSample = false;
+      state.clients.push({
+        id: Date.now(), code: "C" + String(state.clients.length + 1).padStart(3, "0"), name: name,
+        contact: document.getElementById("cContact").value.trim(), phone: document.getElementById("cPhone").value.trim(),
+        bizNo: document.getElementById("cBizNo").value.trim(), defaultJob: document.getElementById("cJob").value,
+        settleDay: document.getElementById("cSettle").value.trim(), memo: document.getElementById("cMemo").value.trim()
+      });
+      document.getElementById("cName").value = ""; document.getElementById("cContact").value = "";
+      document.getElementById("cPhone").value = ""; document.getElementById("cBizNo").value = "";
+      document.getElementById("cSettle").value = ""; document.getElementById("cMemo").value = "";
+      save(); renderAll();
+      toast(wasSample ? "예시 데이터를 비우고 내 거래처를 추가했습니다!" : name + " 거래처를 추가했습니다!");
+    }
+    function removeClient(id) {
+      if (state.payments.some(p => p.clientId === id)) { toast("이 거래처의 지급 내역이 있어 지울 수 없습니다."); return; }
+      const key = "client:" + id;
+      if (armedKey !== key) { armedKey = key; refreshLists(); refreshStaticUI(); toast("한 번 더 누르면 이 거래처가 삭제됩니다"); return; }
+      armedKey = null;
+      state.clients = state.clients.filter(c => c.id !== id);
+      save(); renderAll(); toast("거래처를 지웠습니다.");
+    }
+    function renderClients() {
+      const box = document.getElementById("clientList");
+      if (!state.clients.length) { box.innerHTML = `<div class="muted">등록된 거래처가 없습니다.</div>`; return; }
+      box.innerHTML = state.clients.map(c => {
+        const armed = armedKey === "client:" + c.id;
+        return `<div class="item">
+        <div class="item-head">
+          <div><strong>${esc(c.name)}</strong> <span class="muted">${esc(c.contact || "")}${c.phone ? " · " + esc(c.phone) : ""}${c.settleDay ? " · " + esc(c.settleDay) : ""}</span></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+            <button type="button" class="btn-sm btn-danger${armed ? " armed" : ""}" onclick="removeClient(${c.id})">${armed ? "한 번 더 누르면 삭제" : "지우기"}</button>
+            ${armed ? `<button type="button" class="btn-sm btn-ghost" onclick="cancelArmed()">취소</button>` : ""}
+          </div>
+        </div>
+        <div><span class="pill ${c.defaultJob === "일반 인적용역" ? "ok" : "gold"}">${esc(c.defaultJob)}</span> <span class="muted">${esc(c.memo || "")}</span></div>
+      </div>`;
+      }).join("");
+    }
+
+    // ── Expenses ──
+    function addExpense() {
+      const amount = Number(document.getElementById("xAmount").value) || 0;
+      if (amount <= 0) { toast("경비 금액을 입력해 주세요."); return; }
+      state.expenses.push({
+        id: Date.now(), date: document.getElementById("xDate").value || todayStr(),
+        category: document.getElementById("xCat").value, where: document.getElementById("xWhere").value.trim(),
+        amount: amount, proof: document.getElementById("xProof").value, memo: document.getElementById("xMemo").value.trim()
+      });
+      document.getElementById("xWhere").value = ""; document.getElementById("xAmount").value = ""; document.getElementById("xMemo").value = "";
+      save(); renderAll(); toast("경비를 추가했습니다!");
+    }
+    function removeExpense(id) {
+      const key = "exp:" + id;
+      if (armedKey !== key) { armedKey = key; refreshLists(); refreshStaticUI(); toast("한 번 더 누르면 이 경비가 지워집니다"); return; }
+      armedKey = null;
+      state.expenses = state.expenses.filter(x => x.id !== id);
+      save(); renderAll(); toast("경비를 지웠습니다.");
+    }
+    function renderExpenses() {
+      const box = document.getElementById("expenseList");
+      const list = [...state.expenses].sort((a, b) => a.date < b.date ? 1 : -1);
+      const yTotal = yearExpenses().reduce((a, x) => a + (Number(x.amount) || 0), 0);
+      if (!list.length) { box.innerHTML = `<div class="muted">기록된 경비가 없습니다.</div>`; return; }
+      box.innerHTML = `<div class="notice-box">기준연도(${state.settings.year}) 경비 합계 <strong>${fmt(yTotal)}</strong> · 전체 ${state.expenses.length}건</div>` +
+        list.map(x => {
+          const armed = armedKey === "exp:" + x.id;
+          return `<div class="item">
+          <div class="item-head">
+            <div><strong>${esc(x.date)}</strong> · ${esc(x.category)} · ${esc(x.where)}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+              <button type="button" class="btn-sm btn-danger${armed ? " armed" : ""}" onclick="removeExpense(${x.id})">${armed ? "한 번 더 누르면 삭제" : "지우기"}</button>
+              ${armed ? `<button type="button" class="btn-sm btn-ghost" onclick="cancelArmed()">취소</button>` : ""}
+            </div>
+          </div>
+          <div><strong>${fmt(x.amount)}</strong> <span class="pill muted">${esc(x.proof)}</span> ${x.memo ? `<span class="muted">${esc(x.memo)}</span>` : ""}</div>
+        </div>`;
+        }).join("");
+    }
+
+    // ── Messages ──
+    function renderMsgSelect() {
+      const sel = document.getElementById("msgPay");
+      const prev = sel.value;
+      const list = state.payments.filter(p => p.receipt !== "수령완료" || p.paid === "미입금").sort((a, b) => a.date < b.date ? 1 : -1);
+      sel.innerHTML = list.length ? list.map(p => {
+        const c = clientById(p.clientId);
+        return `<option value="${p.id}">${esc(p.date)} · ${esc(c ? c.name : "")} · ${fmt(p.amount)} · ${esc(p.receipt)}${p.paid === "미입금" ? " · 미입금" : ""}</option>`;
+      }).join("") : `<option value="">영수증·입금이 모두 끝났습니다</option>`;
+      if (prev && list.some(p => String(p.id) === prev)) sel.value = prev;
+    }
+    function renderMessages() {
+      const box = document.getElementById("msgList");
+      const id = Number(document.getElementById("msgPay").value);
+      const p = state.payments.find(x => x.id === id);
+      if (!p) { box.innerHTML = `<div class="muted">영수증이 없거나 입금이 안 된 지급 건이 생기면 문구가 만들어집니다.</div>`; return; }
+      const c = clientById(p.clientId);
+      const s = state.settings;
+      const x = paymentCalc(p);
+      const cname = c ? c.name : "거래처";
+      const contact = c && c.contact ? c.contact + " " : "";
+      const work = p.work || "용역";
+      const mailLine = s.email ? " (" + s.email + ")" : "";
+      const templates = [
+        { title: "1. 원천징수영수증 정중 요청", body: `안녕하세요, ${cname} ${contact}담당자님. 프리랜서 ${s.name || ""}입니다. ${p.date} 지급된 '${work}' 건(${fmt(p.amount)})의 원천징수영수증을 받아야 5월 종합소득세 신고에 반영할 수 있어요. 번거로우시겠지만 국세청 홈택스에서 발급해 주시거나 ${mailLine || "회신"}으로 보내 주실 수 있을까요? 미리 감사드립니다.` },
+        { title: "2. 원천징수영수증 재요청", body: `${cname} ${contact}담당자님 안녕하세요. 지난번에 말씀드린 ${p.date} '${work}' 건(${fmt(p.amount)}) 원천징수영수증이 아직 도착하지 않아 다시 연락드립니다. ${x.job} 기준 원천징수세율은 ${(x.rate * 100).toFixed(1)}%(지방세 포함 ${(x.rate * 110).toFixed(1)}%)입니다. 바쁘시겠지만 이번 주 안에 발급 부탁드려요. 감사합니다.` },
+        { title: "3. 입금 확인 정중 요청 (미입금)", body: `${cname} ${contact}담당자님 안녕하세요. ${p.date} '${work}' 건(${fmt(p.amount)}) 정산 관련해 안내드립니다. 원천징수 ${fmt(x.total)}을 뺀 실수령액은 ${fmt(x.net)}입니다. 아직 입금 확인이 되지 않아 연락드렸어요. 입금 예정일을 알려주시면 기록해 두겠습니다. 감사합니다.` },
+        { title: "4. 입금 일정·연체 확인", body: `${cname} ${contact}담당자님, ${p.date} '${work}' 건 실수령액 ${fmt(x.net)} 입금이 아직 확인되지 않아 다시 연락드립니다. 혹시 확인이 필요하시거나 일정 조정이 필요하면 편하게 회신 주세요. 가능하신 날짜를 알려주시면 맞춰서 다시 안내드리겠습니다. 감사합니다.` },
+        { title: "5. 2027년 지급분 2.2% 안내 (지급자용)", body: `안녕하세요, ${cname} 담당자님. 2027년 1월 1일 이후 지급분부터 일반 인적용역 원천징수 소득세율이 2.0%(지방소득세 포함 2.2%)로 낮아졌습니다(소득세법 제129조 제1항 제3호, 2027-01-01 시행). 의료보건·보험모집·방문판매·음료 계약배달은 3.3%가 유지됩니다. 1월 지급분 정산 시 참고 부탁드립니다. 감사합니다.` }
+      ];
+      box.innerHTML = templates.map((t, i) => `<div class="template-item">
+        <h3>${t.title}</h3>
+        <textarea readonly id="tpl_${i}">${esc(t.body)}</textarea>
+        <div class="row-actions"><button type="button" class="btn-sm btn-ghost" onclick="copyText('tpl_${i}')">문구 복사하기</button></div>
+      </div>`).join("");
+    }
+    function copyText(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(el.value).then(() => toast("복사했어요! 카톡·문자·메일에 붙여 넣으세요.")).catch(() => fallbackCopy(el));
+      } else { fallbackCopy(el); }
+    }
+    function fallbackCopy(el) {
+      el.select(); el.setSelectionRange(0, 99999); document.execCommand("copy");
+      toast("복사했어요! 카톡·문자·메일에 붙여 넣으세요.");
+    }
+
+    // ── Settings & backup ──
+    function renderSettings() {
+      const s = state.settings;
+      document.getElementById("tName").value = s.name || "";
+      document.getElementById("tBizNo").value = s.bizNo || "";
+      document.getElementById("tField").value = s.field || "";
+      document.getElementById("tPhone").value = s.phone || "";
+      document.getElementById("tEmail").value = s.email || "";
+      document.getElementById("tAddress").value = s.address || "";
+      document.getElementById("tYear").value = String(s.year);
+      document.getElementById("tSwitch").value = s.switchDate || "2027-01-01";
+      document.getElementById("tSimple").value = Math.round((Number(s.simpleRate) || 0) * 1000) / 10;
+      document.getElementById("tBase").value = s.baseDeduction || 0;
+      document.getElementById("tExtra").value = s.extraDeduction || 0;
+      document.getElementById("tCredit").value = s.taxCredit || 0;
+      document.getElementById("sSimple").value = Math.round((Number(s.simpleRate) || 0) * 1000) / 10;
+      document.getElementById("sBase").value = s.baseDeduction || 0;
+      document.getElementById("sExtra").value = s.extraDeduction || 0;
+      document.getElementById("rateInfo").innerHTML = `소득세법 제129조 제1항 제3호(법률 제22151호) · 지급일 2027-01-01 이후: 일반 인적용역 소득세 2.0% + 지방소득세 0.2% = <strong>2.2%</strong> · 의료보건·보험모집·방문판매·음료 계약배달은 3.0% + 0.3% = <strong>3.3% 유지</strong> · 2026-12-31 이전 지급분은 3.3%`;
+    }
+    function applyYearForm() {
+      state.settings.year = Number(document.getElementById("tYear").value);
+      save(); renderAll();
+    }
+    function saveSettings() {
+      const s = state.settings;
+      s.name = document.getElementById("tName").value.trim();
+      s.bizNo = document.getElementById("tBizNo").value.trim();
+      s.field = document.getElementById("tField").value.trim();
+      s.phone = document.getElementById("tPhone").value.trim();
+      s.email = document.getElementById("tEmail").value.trim();
+      s.address = document.getElementById("tAddress").value.trim();
+      s.year = Number(document.getElementById("tYear").value);
+      s.switchDate = document.getElementById("tSwitch").value || "2027-01-01";
+      s.simpleRate = (Number(document.getElementById("tSimple").value) || 0) / 100;
+      s.baseDeduction = Number(document.getElementById("tBase").value) || 0;
+      s.extraDeduction = Number(document.getElementById("tExtra").value) || 0;
+      s.taxCredit = Number(document.getElementById("tCredit").value) || 0;
+      save(); renderAll(); toast("설정을 저장했습니다!");
+    }
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = "freelancer_tax_backup_" + todayStr() + ".json"; a.click();
+      toast("백업 파일을 저장했습니다!");
+    }
+    function importBackup(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed.settings || !parsed.clients || !parsed.payments) throw new Error("형식 오류");
+          parsed.isSample = parsed.isSample === true;
+          state = parsed; armedKey = null; save(); renderAll(); toast("백업 기록을 불러왔습니다!");
+        } catch (e) { toast("올바른 백업 파일이 아닙니다."); }
+      };
+      reader.readAsText(file, "utf-8"); ev.target.value = "";
+    }
+    function exportCsv() {
+      const lines = ["\uFEFF지급일,거래처,용역내용,적용직종,지급액(세전),소득세율,소득세,지방소득세,원천징수합계,실수령액,3.3%기준,3.3%대비차액,영수증상태,입금상태,메모"];
+      state.payments.slice().sort((a, b) => a.date < b.date ? -1 : 1).forEach(p => {
+        const c = clientById(p.clientId);
+        const x = paymentCalc(p);
+        const row = [p.date, c ? c.name : "", p.work || "", x.job, p.amount, (x.rate * 100).toFixed(1) + "%", x.income, x.local, x.total, x.net, x.base33, x.diff, p.receipt, p.paid, p.memo || ""];
+        lines.push(row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = "freelancer_payments_" + todayStr() + ".csv"; a.click();
+      toast("엑셀용 표 파일을 저장했습니다!");
+    }
+    function doResetLogsOnly() {
+      state.payments = []; state.expenses = [];
+      save(); renderAll(); toast("지급·경비 내역을 깔끔히 비웠습니다! 프리랜서 정보·거래처는 그대로입니다");
+    }
+    function doLoadSample() {
+      state = sampleData(); armedKey = null;
+      save(); renderAll(); toast("예시 데이터를 다시 넣었습니다!");
+    }
+    function doClearSample() {
+      state = blankState(); armedKey = null;
+      save(); renderAll(); toast("예시 데이터를 비웠습니다. [③ 거래처]에서 내 거래처를 추가해 보세요");
+    }
+    function toast(msg) {
+      const t = document.getElementById("toast");
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.add("show");
+      if (toastTimer && typeof clearTimeout === "function") { try { clearTimeout(toastTimer); } catch (e) {} }
+      toastTimer = setTimeout(() => { t.classList.remove("show"); }, 2600);
+    }
+    function switchTab(name) {
+      if (armedKey) { armedKey = null; refreshLists(); refreshStaticUI(); }
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+      document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + name));
+      if (name === "messages") { renderMsgSelect(); renderMessages(); }
+    }
+
+    function renderAll() {
+      const s = state.settings;
+      document.getElementById("yearBadge").textContent = s.year + "년";
+      document.getElementById("yearLine").textContent = "기준연도: " + s.year + " · 전환 기준일: " + (s.switchDate || "2027-01-01") + " · 일반 2.2% / 3.3% 유지 직종 3.3%";
+      const yp = yearPayments();
+      const income = yp.reduce((a, p) => a + (Number(p.amount) || 0), 0);
+      const tax = yp.reduce((a, p) => a + paymentCalc(p).total, 0);
+      const missing = yp.filter(p => p.receipt !== "수령완료").length;
+      document.getElementById("kpiIncome").textContent = fmt(income);
+      document.getElementById("kpiTax").textContent = fmt(tax);
+      document.getElementById("kpiNet").textContent = fmt(income - tax);
+      document.getElementById("kpiReceipt").textContent = missing + "건";
+      fillClientSelects();
+      renderPayments();
+      renderClients();
+      renderExpenses();
+      renderMsgSelect();
+      renderMessages();
+      renderSettings();
+      quickCalc();
+      reverseCalc();
+      taxCompare();
+      renderSampleBanner();
+      refreshStaticUI();
+    }
+
+    load();
+    document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+    if (!document.getElementById("pDate").value) document.getElementById("pDate").value = todayStr();
+    if (!document.getElementById("xDate").value) document.getElementById("xDate").value = todayStr();
+    document.getElementById("payMonthFilter").value = String(state.settings.year) + "-01";
+    renderAll();
+  </script>
+</body>
+</html>

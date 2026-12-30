@@ -1,0 +1,1725 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>B2B 견적서·거래명세서·미수금 정산기 2027</title>
+  <style>
+    :root {
+      --brand: #14263F;
+      --brand-soft: #223B5C;
+      --blue: #2563EB;
+      --blue-bg: #EAF1FE;
+      --emerald: #0E8A6B;
+      --emerald-bg: #E6F6F0;
+      --accent: #0E8A6B;
+      --bg: #F2F5F9;
+      --card: #FFFFFF;
+      --text: #14202E;
+      --muted: #5A6B7E;
+      --line: #D8E0EA;
+      --ok: #0E7A5E;
+      --ok-bg: #E6F6F0;
+      --warn: #9A5B0B;
+      --warn-bg: #FEF4E2;
+      --danger: #B3261E;
+      --danger-bg: #FCEAE8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header {
+      background: var(--brand);
+      color: #fff;
+      padding: 16px;
+    }
+    header .inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header h1 { margin: 0; font-size: 19px; letter-spacing: -0.02em; }
+    header .sub { font-size: 12px; color: #BFD0E4; margin-top: 2px; }
+    .badge-year {
+      background: var(--emerald);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 4px;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 14px; }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      font-size: 13px;
+      font-weight: 700;
+      min-height: 46px;
+      padding: 8px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .card h2 { margin: 0 0 8px; font-size: 16px; color: var(--brand); }
+    .card h3 { margin: 0 0 6px; font-size: 14px; color: var(--text); }
+    .muted { color: var(--muted); font-size: 13px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .kpi {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--brand);
+      border-radius: 6px;
+      padding: 12px;
+    }
+    .kpi.blue { border-top-color: var(--blue); }
+    .kpi.emerald { border-top-color: var(--emerald); }
+    .kpi.danger { border-top-color: var(--danger); }
+    .kpi .lbl { font-size: 12px; color: var(--muted); }
+    .kpi .val { font-size: 18px; font-weight: 800; margin-top: 4px; color: var(--text); word-break: keep-all; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    label { display: block; font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    /* iOS Safari auto-zoom prevention: always >= 16px */
+    input, select, textarea {
+      width: 100%;
+      font-size: 16px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      min-height: 44px;
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+    }
+    textarea { min-height: 96px; resize: vertical; }
+    button {
+      font-size: 15px;
+      font-weight: 700;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: 6px;
+      border: 1px solid var(--brand);
+      background: var(--brand);
+      color: #fff;
+      cursor: pointer;
+    }
+    button:hover { background: var(--brand-soft); }
+    .btn-emerald { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+    .btn-blue { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn-ghost { background: #fff; color: var(--brand); border-color: var(--line); }
+    .btn-danger { background: #fff; color: var(--danger); border-color: #E7BDC2; }
+    .btn-sm { font-size: 14px; padding: 8px 12px; min-height: 44px; }
+    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .pill {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .pill.ok { background: var(--ok-bg); color: var(--ok); }
+    .pill.warn { background: var(--warn-bg); color: var(--warn); }
+    .pill.danger { background: var(--danger-bg); color: var(--danger); }
+    .pill.blue { background: var(--blue-bg); color: #1D4ED8; }
+    .pill.muted { background: #EEF2F6; color: var(--muted); }
+    .doc-item {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    .doc-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .doc-meta {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      font-size: 13px;
+      background: var(--bg);
+      padding: 8px 10px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+    .age-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .age-box {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 13px;
+    }
+    .age-box strong { display: block; font-size: 15px; margin-top: 2px; }
+    .age-box.b1 { border-left: 4px solid var(--emerald); }
+    .age-box.b2 { border-left: 4px solid var(--blue); }
+    .age-box.b3 { border-left: 4px solid #D08A1E; }
+    .age-box.b4 { border-left: 4px solid var(--danger); }
+    .notice-box {
+      background: var(--emerald-bg);
+      border-left: 3px solid var(--emerald);
+      padding: 10px 12px;
+      border-radius: 4px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+    .line-row {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 8px;
+      background: #FBFCFE;
+    }
+    .line-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr 0.7fr 1fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+    .line-amt { font-size: 13px; text-align: right; min-width: 84px; padding-bottom: 10px; font-weight: 700; }
+    .totals {
+      background: var(--brand);
+      color: #fff;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-top: 10px;
+    }
+    .totals .t-row { display: flex; justify-content: space-between; font-size: 14px; padding: 3px 0; }
+    .totals .t-big { font-size: 20px; font-weight: 800; border-top: 1px solid rgba(255,255,255,0.25); margin-top: 6px; padding-top: 8px; }
+    .totals .t-kor { font-size: 13px; color: #BFE3D6; margin-top: 4px; }
+    .template-item {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #14202E;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-size: 14px;
+      display: none;
+      z-index: 99;
+      max-width: 92%;
+    }
+    #printArea {
+      border: 1px solid #9AA7B6;
+      padding: 22px;
+      background: #fff;
+      font-size: 13px;
+      color: #111;
+    }
+    #printArea table { width: 100%; border-collapse: collapse; }
+    #printArea th, #printArea td { border: 1px solid #555; padding: 6px 8px; }
+    .print-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+    .print-box { border: 1px solid #555; padding: 8px 10px; font-size: 12px; flex: 1; min-width: 220px; }
+    /* ── v2: 모바일 안전 여백 · 큰 글씨 · 예시 배너 · 2단계 확인 ── */
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; padding-bottom: env(safe-area-inset-bottom); }
+    [hidden] { display: none !important; }
+    body {
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+      padding-bottom: calc(8px + env(safe-area-inset-bottom));
+      font-size: 16px; line-height: 1.55; overflow-x: hidden;
+    }
+    header { padding: calc(14px + env(safe-area-inset-top)) 16px 14px; }
+    header h1 { font-size: 20px; line-height: 1.35; }
+    header .sub { font-size: 14px; line-height: 1.45; }
+    .wrap { padding: 12px; }
+    .card { overflow: hidden; min-width: 0; }
+    .card h2 { font-size: 19px; line-height: 1.35; margin-bottom: 12px; }
+    .card h3 { font-size: 16px; }
+    .muted { font-size: 15px; line-height: 1.55; }
+    label { font-size: 15px; }
+    .grid-2 > *, .grid-3 > * { min-width: 0; }
+    .tab-btn { font-family: inherit; font-size: 15px; font-weight: 800; min-height: 52px; padding: 8px 4px; border-radius: 8px; line-height: 1.25; }
+    .kpi .lbl { font-size: 13px; }
+    .kpi .val { font-size: 20px; }
+    .notice-box { font-size: 15px; line-height: 1.55; }
+    .doc-meta { font-size: 15px; }
+    .age-box { font-size: 15px; }
+    .age-box strong { font-size: 16px; }
+    .line-amt { font-size: 15px; }
+    .totals .t-row { font-size: 15px; }
+    .totals .t-kor { font-size: 14px; }
+
+    /* 입력칸 공통 — 날짜·시간·숫자·선택이 카드 밖으로 넘치지 않게 */
+    input[type="text"], input[type="number"], input[type="date"], input[type="time"], input[type="month"], input[type="search"], select, textarea, input {
+      width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box;
+      -webkit-appearance: none; appearance: none; display: block;
+      font-family: inherit; font-size: 17px; line-height: 1.35; color: var(--text);
+      min-height: 50px; padding: 10px 12px; margin: 0; border-radius: 8px;
+    }
+    input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; min-height: 22px; padding: 0; display: inline-block; -webkit-appearance: auto; appearance: auto; }
+    input[type="date"], input[type="time"], input[type="month"] { text-align: left; }
+    input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; }
+    input[type="date"]::-webkit-datetime-edit, input[type="time"]::-webkit-datetime-edit { display: block; padding: 0; }
+    select {
+      padding-right: 42px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2314202E' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 13px center;
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand-soft); outline-offset: 1px; }
+    input.file-hidden { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; border: 0; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); }
+    textarea { min-height: 96px; }
+
+    /* 버튼 공통 — <button>과 파일 고르기 <label>이 같은 모양 */
+    button, label.btn {
+      display: inline-flex; align-items: center; justify-content: center; flex-direction: column; gap: 2px;
+      min-height: 50px; padding: 10px 14px; margin: 0; box-sizing: border-box;
+      font-family: inherit; font-size: 16px; font-weight: 800; line-height: 1.35; text-align: center;
+      border-radius: 8px; border: 1.5px solid var(--brand); background: var(--brand); color: #fff;
+      cursor: pointer; text-decoration: none; -webkit-appearance: none; appearance: none;
+    }
+    button:hover { background: var(--brand-soft); }
+    label.btn { background: #fff; color: var(--brand); border-color: var(--line); }
+    .btn-emerald, label.btn-emerald { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+    .btn-blue, label.btn-blue { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn-ghost, label.btn-ghost { background: #fff; color: var(--brand); border-color: var(--line); }
+    .btn-danger, label.btn-danger { background: #fff; color: var(--danger); border-color: #E7BDC2; }
+    .btn-sm { font-size: 15px; padding: 8px 13px; min-height: 44px; flex-direction: row; }
+    .btn-accent { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+    .btn .btn-main { display: block; }
+    .btn .btn-sub { display: block; font-size: 14px; font-weight: 600; color: inherit; opacity: .82; line-height: 1.35; }
+    .btn.armed, button.armed, label.btn.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .btn.armed .btn-sub { color: #FFE3DF; opacity: 1; }
+    .btn-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 10px; }
+
+    /* 예시 데이터 안내 배너 */
+    .sample-banner { background: var(--emerald-bg); border: 2px solid #A9D8C6; border-left: 7px solid var(--emerald); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+    .sample-banner .sb-title { display: block; font-size: 18px; font-weight: 800; color: var(--warn); line-height: 1.4; }
+    .sample-banner p { margin: 6px 0 12px; font-size: 15px; color: var(--text); line-height: 1.55; }
+
+    .toast {
+      bottom: calc(20px + env(safe-area-inset-bottom)); padding: 13px 18px; border-radius: 10px;
+      font-size: 15px; line-height: 1.45; display: block; opacity: 0; pointer-events: none;
+      transition: opacity .2s; max-width: calc(100vw - 32px); width: max-content; text-align: center;
+    }
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 640px) {
+      .wrap { padding: 10px; }
+      .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .age-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2, .grid-3, .doc-meta, .line-grid { grid-template-columns: 1fr; }
+      .hide-mobile { display: none; }
+      .row-actions button, .row-actions label.btn { width: 100%; }
+      .line-amt { text-align: left; }
+    }
+    @media print {
+      header, .tabs, .no-print, .toast { display: none !important; }
+      body { background: #fff; }
+      .panel { display: none !important; }
+      #panel-print { display: block !important; }
+      .card { border: none; padding: 0; margin: 0; }
+      .wrap { max-width: none; padding: 0; }
+      #printArea { border: 1.5px solid #000; }
+      @page { size: A4; margin: 12mm; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="inner">
+      <div>
+        <h1 id="companyHeader">B2B 견적서 · 거래명세서 · 미수금 정산기</h1>
+        <div class="sub">인터넷 없이 폰·PC에서 바로 쓰는 납품·도소매 간편 장부 (기록은 이 기기 안에만 저장)</div>
+      </div>
+      <span class="badge-year">2027</span>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="sample-banner no-print" id="sampleBanner" hidden>
+      <b class="sb-title">예시 데이터 체험 중입니다</b>
+      <p id="sampleBannerNote">지금 보이는 거래처·품목·문서는 실제 내 기록이 아닌 예시입니다.</p>
+      <div class="btn-row" style="margin-top:0">
+        <button type="button" class="btn btn-accent" data-twostep="clearSample" data-label="내 기록으로 비우기" data-armed-label="한 번 더 누르면 예시 데이터를 모두 비웁니다" onclick="twoStep('clearSample', doClearSample)">
+          <span class="btn-main">내 기록으로 비우기</span>
+          <span class="btn-sub">예시 거래처·품목·문서를 모두 지우고 빈 장부로 시작</span>
+        </button>
+        <button type="button" class="btn btn-ghost" data-cancel-for="clearSample" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+      </div>
+    </div>
+
+    <div class="tabs no-print">
+      <button type="button" class="tab-btn active" data-tab="dash">① 미수 현황</button>
+      <button type="button" class="tab-btn" data-tab="compose">② 문서 작성</button>
+      <button type="button" class="tab-btn" data-tab="master">③ 거래처·품목</button>
+      <button type="button" class="tab-btn" data-tab="dunning">④ 독촉 문구</button>
+      <button type="button" class="tab-btn" data-tab="print">⑤ A4 인쇄</button>
+      <button type="button" class="tab-btn" data-tab="settings">⑥ 설정·백업</button>
+    </div>
+
+    <!-- TAB 1: DASHBOARD / RECEIVABLES -->
+    <div id="panel-dash" class="panel active">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="lbl">거래명세서 매출 합계</div><div class="val" id="kpiSales">0원</div></div>
+        <div class="kpi emerald"><div class="lbl">받은 입금 합계</div><div class="val" id="kpiPaid">0원</div></div>
+        <div class="kpi blue"><div class="lbl">남은 미수금</div><div class="val" id="kpiBalance">0원</div></div>
+        <div class="kpi danger"><div class="lbl">연체 미수금</div><div class="val" id="kpiOverdue">0원</div></div>
+      </div>
+
+      <div class="age-grid">
+        <div class="age-box b1">30일 이내<strong id="age1">0원</strong></div>
+        <div class="age-box b2">31~60일<strong id="age2">0원</strong></div>
+        <div class="age-box b3">61~90일<strong id="age3">0원</strong></div>
+        <div class="age-box b4">90일 초과<strong id="age4">0원</strong></div>
+      </div>
+
+      <div class="card">
+        <h2>문서 빠른 찾기</h2>
+        <div class="grid-2">
+          <div>
+            <label for="searchInput">거래처명 또는 문서번호·품목 검색</label>
+            <input id="searchInput" type="search" placeholder="예: 봄날 또는 S-2026" />
+          </div>
+          <div>
+            <label for="filterStatus">상태 골라 보기</label>
+            <select id="filterStatus">
+              <option value="all">전체 문서</option>
+              <option value="unpaid">미입금·일부입금 (받을 돈)</option>
+              <option value="overdue">연체만 보기</option>
+              <option value="paid">입금완료</option>
+              <option value="quote">견적서만</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-actions">
+          <button type="button" class="btn-emerald" onclick="newDoc('invoice')">+ 새 거래명세서 만들기</button>
+          <button type="button" class="btn-ghost" onclick="newDoc('quote')">+ 새 견적서 만들기</button>
+        </div>
+      </div>
+
+      <div id="docList"></div>
+    </div>
+
+    <!-- TAB 2: COMPOSE DOCUMENT -->
+    <div id="panel-compose" class="panel">
+      <div class="card">
+        <h2 id="composeTitle">새 문서 작성</h2>
+        <div class="grid-2">
+          <div>
+            <label for="dType">문서 종류</label>
+            <select id="dType" onchange="onDraftHeaderChange()">
+              <option value="invoice">거래명세서 (청구·미수 관리)</option>
+              <option value="quote">견적서 (확정 전)</option>
+            </select>
+          </div>
+          <div>
+            <label for="dClient">거래처</label>
+            <select id="dClient" onchange="onClientChange()"></select>
+          </div>
+          <div>
+            <label for="dDate">발행일</label>
+            <input id="dDate" type="date" onchange="onDraftHeaderChange()" />
+          </div>
+          <div>
+            <label for="dVat">부가세 방식</label>
+            <select id="dVat" onchange="onDraftHeaderChange()">
+              <option value="separate">부가세 별도 (10% 더하기)</option>
+              <option value="included">부가세 포함 (가격 안에 포함)</option>
+              <option value="exempt">면세 (부가세 없음)</option>
+            </select>
+          </div>
+          <div>
+            <label for="dTerm">결제기한 (발행일로부터 며칠)</label>
+            <input id="dTerm" type="number" inputmode="numeric" onchange="onDraftHeaderChange()" />
+          </div>
+          <div>
+            <label for="dValid">견적 유효기간 (견적서만, 며칠)</label>
+            <input id="dValid" type="number" inputmode="numeric" onchange="onDraftHeaderChange()" />
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <label for="dMemo">메모 (배송·입금 요청 사항 등)</label>
+          <input id="dMemo" type="text" placeholder="예: 택배비 포함, 입금 시 거래처명으로 입금" onchange="onDraftHeaderChange()" />
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>품목 줄 (수량 × 단가 자동 계산)</h2>
+        <div id="lineList"></div>
+        <div class="row-actions">
+          <button type="button" class="btn-ghost" onclick="addLine()">+ 품목 줄 추가</button>
+        </div>
+        <div class="totals" id="draftTotals"></div>
+        <div class="row-actions">
+          <button type="button" class="btn-emerald" onclick="saveDoc()">문서 저장하기</button>
+          <button type="button" class="btn btn-blue" id="btnConvert" data-twostep="convert" data-label="거래명세서로 전환" data-armed-label="한 번 더 누르면 새 거래명세서를 만듭니다" onclick="convertQuoteToInvoice()"><span class="btn-main">거래명세서로 전환</span></button>
+          <button type="button" class="btn btn-ghost" data-cancel-for="convert" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+          <button type="button" class="btn-ghost" onclick="newDoc('invoice')">새 문서로 비우기</button>
+          <button type="button" class="btn btn-danger" id="btnDeleteDoc" data-twostep="delDoc" data-label="이 문서 삭제" data-armed-label="한 번 더 누르면 이 문서가 삭제됩니다" onclick="deleteCurrentDoc()"><span class="btn-main">이 문서 삭제</span></button>
+          <button type="button" class="btn btn-ghost" data-cancel-for="delDoc" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+        </div>
+      </div>
+
+      <div class="card" id="depositCard">
+        <h2>입금 기록 (부분 입금 여러 번 OK)</h2>
+        <p class="muted" id="depositHint">문서를 먼저 저장하면 아래에서 입금을 나눠 기록할 수 있습니다.</p>
+        <div id="depositList"></div>
+        <div class="grid-3" style="margin-top:8px;">
+          <div>
+            <label for="depDate">입금일</label>
+            <input id="depDate" type="date" />
+          </div>
+          <div>
+            <label for="depAmount">입금 금액 (원)</label>
+            <input id="depAmount" type="number" inputmode="numeric" placeholder="예: 300000" />
+          </div>
+          <div>
+            <label for="depMemo">메모</label>
+            <input id="depMemo" type="text" placeholder="예: 1차 입금" />
+          </div>
+        </div>
+        <div class="row-actions">
+          <button type="button" class="btn-emerald" onclick="addDeposit()">입금 기록 추가</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: MASTER DATA -->
+    <div id="panel-master" class="panel">
+      <div class="card">
+        <h2>거래처 등록</h2>
+        <div class="grid-2">
+          <div>
+            <label for="cName">거래처(상호)</label>
+            <input id="cName" type="text" placeholder="예: 카페 봄날" />
+          </div>
+          <div>
+            <label for="cContact">담당자</label>
+            <input id="cContact" type="text" placeholder="예: 박지은" />
+          </div>
+          <div>
+            <label for="cPhone">연락처 (뒷 4자리만 적어도 됨)</label>
+            <input id="cPhone" type="text" placeholder="예: 0001" />
+          </div>
+          <div>
+            <label for="cTerm">결제기한 기본값 (일)</label>
+            <input id="cTerm" type="number" inputmode="numeric" value="30" />
+          </div>
+          <div>
+            <label for="cMemo">메모 (사업자번호·배송지 등)</label>
+            <input id="cMemo" type="text" placeholder="선택 입력" />
+          </div>
+        </div>
+        <div class="row-actions">
+          <button type="button" onclick="addClient()">거래처 저장하기</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>등록된 거래처</h2>
+        <div id="clientList"></div>
+      </div>
+
+      <div class="card">
+        <h2>품목·단가 등록</h2>
+        <div class="grid-2">
+          <div>
+            <label for="iName">품목명</label>
+            <input id="iName" type="text" placeholder="예: 커피 원두 1kg" />
+          </div>
+          <div>
+            <label for="iSpec">규격</label>
+            <input id="iSpec" type="text" placeholder="예: 1kg" />
+          </div>
+          <div>
+            <label for="iPrice">기본 단가 (원)</label>
+            <input id="iPrice" type="number" inputmode="numeric" placeholder="예: 28000" />
+          </div>
+          <div>
+            <label for="iTax">부가세 구분</label>
+            <select id="iTax">
+              <option value="과세">과세 (부가세 10%)</option>
+              <option value="면세">면세 (부가세 없음)</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-actions">
+          <button type="button" onclick="addItem()">품목 저장하기</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>등록된 품목·단가표</h2>
+        <div id="itemList"></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: DUNNING MESSAGES -->
+    <div id="panel-dunning" class="panel">
+      <div class="card">
+        <h2>입금 안내·독촉 카톡·문자 문구</h2>
+        <p class="muted">받을 돈이 남은 거래명세서를 고르면 거래처명·잔액·기한·연체일·계좌가 자동으로 채워집니다. 복사해서 카카오톡이나 문자에 붙여 넣고 보내세요.</p>
+        <div class="grid-2" style="margin-bottom:12px;">
+          <div>
+            <label for="msgDoc">대상 거래명세서 선택</label>
+            <select id="msgDoc" onchange="renderMessages()"></select>
+          </div>
+          <div>
+            <label for="msgTime">약속할 시간 문구 (선택)</label>
+            <input id="msgTime" type="text" value="오늘 중" oninput="renderMessages()" />
+          </div>
+        </div>
+        <div id="msgList"></div>
+      </div>
+    </div>
+
+    <!-- TAB 5: A4 PRINT -->
+    <div id="panel-print" class="panel">
+      <div class="card no-print">
+        <h2>A4 견적서·거래명세서 인쇄 / PDF 저장</h2>
+        <div class="grid-2">
+          <div>
+            <label for="printDoc">출력할 문서 선택</label>
+            <select id="printDoc" onchange="renderPrint()"></select>
+          </div>
+          <div style="display:flex;align-items:end;">
+            <button type="button" style="width:100%;" onclick="window.print()">인쇄 · PDF로 저장</button>
+          </div>
+        </div>
+        <p class="muted" style="margin:8px 0 0;">한글 금액(일금 ○○원정)이 자동으로 들어갑니다. 부분 입금이 있으면 받은 금액과 남은 잔액도 함께 표시됩니다.</p>
+      </div>
+      <div class="card">
+        <div id="printArea"></div>
+      </div>
+    </div>
+
+    <!-- TAB 6: SETTINGS & BACKUP -->
+    <div id="panel-settings" class="panel">
+      <div class="card">
+        <h2>우리 사업장 정보 (견적서·명세서에 표시)</h2>
+        <div class="grid-2">
+          <div>
+            <label for="sCompany">상호</label>
+            <input id="sCompany" type="text" />
+          </div>
+          <div>
+            <label for="sOwner">대표자</label>
+            <input id="sOwner" type="text" />
+          </div>
+          <div>
+            <label for="sBizNo">사업자등록번호</label>
+            <input id="sBizNo" type="text" placeholder="000-00-00000" />
+          </div>
+          <div>
+            <label for="sPhone">전화번호</label>
+            <input id="sPhone" type="text" placeholder="010-0000-0000" />
+          </div>
+          <div>
+            <label for="sAddress">주소</label>
+            <input id="sAddress" type="text" />
+          </div>
+          <div>
+            <label for="sEmail">이메일</label>
+            <input id="sEmail" type="text" />
+          </div>
+          <div>
+            <label for="sBank">입금 은행</label>
+            <input id="sBank" type="text" placeholder="예: ○○은행" />
+          </div>
+          <div>
+            <label for="sAccount">계좌번호</label>
+            <input id="sAccount" type="text" placeholder="000-000-000000" />
+          </div>
+          <div>
+            <label for="sHolder">예금주</label>
+            <input id="sHolder" type="text" />
+          </div>
+          <div>
+            <label for="sVat">부가세율 (%)</label>
+            <input id="sVat" type="number" inputmode="decimal" value="10" onchange="saveSettings(false)" onblur="saveSettings(false)" />
+          </div>
+          <div>
+            <label for="sTerm">기본 결제기한 (일)</label>
+            <input id="sTerm" type="number" inputmode="numeric" value="30" onchange="saveSettings(false)" onblur="saveSettings(false)" />
+          </div>
+          <div>
+            <label for="sValid">기본 견적 유효기간 (일)</label>
+            <input id="sValid" type="number" inputmode="numeric" value="30" onchange="saveSettings(false)" onblur="saveSettings(false)" />
+          </div>
+        </div>
+        <div class="row-actions">
+          <button type="button" onclick="saveSettings()">사업장 정보 저장</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>기록 안전하게 저장 · 옮기기</h2>
+        <p class="muted">카카오톡 미리보기에서는 저장이 막힐 수 있습니다. <strong>파일을 폰에 저장한 뒤 아이폰은 사파리, 갤럭시는 크롬으로 열어</strong> 사용해 주세요. 백업 파일을 불러올 때도 카톡에서 바로 누르지 말고, 브라우저로 연 이 화면 안의 [백업 불러오기]를 눌러 선택해 주세요.</p>
+        <div class="row-actions">
+          <button type="button" class="btn-ghost" onclick="exportBackup()">내 기록 저장해 두기 (백업 파일, JSON)</button>
+          <label class="btn btn-ghost" role="button" tabindex="0" for="importFile">백업 불러오기</label>
+          <input id="importFile" class="file-hidden" type="file" accept=".json,application/json" onchange="importBackup(event)" />
+          <button type="button" class="btn-emerald" onclick="exportCsv()">엑셀용 파일로 내보내기 (CSV)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>새해·새 사업장 시작 (내역만 비우기)</h2>
+        <p class="muted">사업장 정보·거래처·품목 단가는 그대로 두고, 입력한 견적서·거래명세서·입금 기록만 깨끗하게 비웁니다.</p>
+        <div class="row-actions">
+          <button type="button" class="btn btn-danger" data-twostep="resetLogs" data-label="새해·새 사업장 시작 (내역만 비우기)" data-armed-label="한 번 더 누르면 문서·입금 기록만 비워집니다" onclick="twoStep('resetLogs', doResetLogsOnly)">
+            <span class="btn-main">새해·새 사업장 시작 (내역만 비우기)</span>
+            <span class="btn-sub">사업장 정보·거래처·품목 단가는 그대로, 문서·입금 기록만 비우기</span>
+          </button>
+          <button type="button" class="btn btn-ghost" data-cancel-for="resetLogs" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+          <button type="button" class="btn btn-ghost" data-twostep="loadSample" data-label="예시 데이터 다시 넣기" data-armed-label="한 번 더 누르면 예시 데이터로 바뀝니다" onclick="twoStep('loadSample', doLoadSample)">
+            <span class="btn-main">예시 데이터 다시 넣기</span>
+            <span class="btn-sub">가상 거래처 6곳·품목 8개·문서 9건으로 되돌리기 (지금 기록은 사라짐)</span>
+          </button>
+          <button type="button" class="btn btn-ghost" data-cancel-for="loadSample" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const KEY = "b2binvoice_2027_v1";
+
+    function fmt(n) { return Math.round(Number(n) || 0).toLocaleString("ko-KR") + "원"; }
+    function dateStr(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return y + "-" + m + "-" + dd;
+    }
+    function todayStr(off) {
+      const d = new Date();
+      d.setDate(d.getDate() + (off || 0));
+      return dateStr(d);
+    }
+    function addDays(s, n) {
+      const d = new Date(s + "T00:00:00");
+      d.setDate(d.getDate() + (Number(n) || 0));
+      return dateStr(d);
+    }
+    function daysBetween(a, b) {
+      const d1 = new Date(a + "T00:00:00");
+      const d2 = new Date(b + "T00:00:00");
+      return Math.round((d2 - d1) / 86400000);
+    }
+    function numToKor(num) {
+      num = Math.max(0, Math.floor(Number(num) || 0));
+      if (num === 0) return "영";
+      const units = ["", "만", "억", "조"];
+      const nums = ["", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"];
+      const small = ["", "십", "백", "천"];
+      let out = "";
+      let u = 0;
+      while (num > 0) {
+        let part = num % 10000;
+        if (part > 0) {
+          let pStr = "";
+          for (let i = 0; i < 4; i++) {
+            const d = part % 10;
+            if (d > 0) pStr = nums[d] + small[i] + pStr;
+            part = Math.floor(part / 10);
+          }
+          out = pStr + units[u] + out;
+        }
+        num = Math.floor(num / 10000);
+        u++;
+      }
+      return out;
+    }
+
+    function defaultData() {
+      return {
+        settings: {
+          companyName: "한빛푸드유통",
+          owner: "김한빛",
+          bizNo: "000-00-00000",
+          phone: "010-0000-0000",
+          address: "대구광역시 ○○구 ○○로 00",
+          email: "sample@example.com",
+          bank: "○○은행",
+          account: "000-000-000000",
+          holder: "한빛푸드유통",
+          vatRate: 0.1,
+          defaultTerm: 30,
+          defaultValid: 30
+        },
+        clients: [
+          { id: 11, name: "카페 봄날", contact: "박지은", phone: "0001", termDays: 30, memo: "대구 ○○구 · 커피 원두 단골" },
+          { id: 12, name: "베이커리 온도", contact: "이준호", phone: "0002", termDays: 30, memo: "냅킨·생수 월 2회" },
+          { id: 13, name: "다이닝 소소", contact: "최유리", phone: "0003", termDays: 30, memo: "시럽 포함가 거래" },
+          { id: 14, name: "편의점 나들 (5개 지점)", contact: "정민수", phone: "0004", termDays: 60, memo: "생수·종이컵 정기 납품" },
+          { id: 15, name: "분식집 김씨네", contact: "김철수", phone: "0005", termDays: 30, memo: "우유·시럽" },
+          { id: 16, name: "호텔 라온 구내식당", contact: "윤서아", phone: "0006", termDays: 60, memo: "생수·세제(면세) 납품" }
+        ],
+        items: [
+          { id: 21, name: "생수 500ml 1박스", spec: "24병", price: 12000, tax: "과세" },
+          { id: 22, name: "커피 원두 1kg", spec: "블렌드", price: 28000, tax: "과세" },
+          { id: 23, name: "종이컵 1,000개입", spec: "박스", price: 9000, tax: "과세" },
+          { id: 24, name: "냅킨 1박스", spec: "3,000매", price: 15000, tax: "과세" },
+          { id: 25, name: "유기농 설탕 1kg", spec: "1kg", price: 6500, tax: "과세" },
+          { id: 26, name: "우유 1L 12개입", spec: "박스", price: 21000, tax: "과세" },
+          { id: 27, name: "대용량 시럽 2kg", spec: "바닐라", price: 18000, tax: "과세" },
+          { id: 28, name: "친환경 세제 5L", spec: "1통", price: 14000, tax: "면세" }
+        ],
+        docs: [
+          { id: 101, no: "S-2026-097", type: "invoice", date: todayStr(-205), clientId: 12, vatMode: "separate", termDays: 30, memo: "냅킨 8박스 납품", items: [{ name: "냅킨 1박스", spec: "3,000매", qty: 8, price: 15000 }], deposits: [] },
+          { id: 102, no: "S-2026-103", type: "invoice", date: todayStr(-130), clientId: 16, vatMode: "separate", termDays: 60, memo: "생수 20박스", items: [{ name: "생수 500ml 1박스", spec: "24병", qty: 20, price: 12000 }], deposits: [{ date: todayStr(-90), amount: 100000, memo: "1차 입금" }] },
+          { id: 103, no: "S-2026-115", type: "invoice", date: todayStr(-69), clientId: 15, vatMode: "separate", termDays: 30, memo: "우유 12박스", items: [{ name: "우유 1L 12개입", spec: "박스", qty: 12, price: 21000 }], deposits: [] },
+          { id: 104, no: "S-2026-101", type: "invoice", date: todayStr(-52), clientId: 11, vatMode: "separate", termDays: 30, memo: "원두 10kg", items: [{ name: "커피 원두 1kg", spec: "블렌드", qty: 10, price: 28000 }], deposits: [{ date: todayStr(-30), amount: 308000, memo: "완납" }] },
+          { id: 105, no: "S-2026-104", type: "invoice", date: todayStr(-40), clientId: 14, vatMode: "separate", termDays: 60, memo: "생수 40박스", items: [{ name: "생수 500ml 1박스", spec: "24병", qty: 40, price: 12000 }], deposits: [{ date: todayStr(-12), amount: 300000, memo: "1차 입금" }] },
+          { id: 106, no: "S-2026-112", type: "invoice", date: todayStr(-38), clientId: 13, vatMode: "included", termDays: 30, memo: "시럽 5통 (부가세 포함가)", items: [{ name: "대용량 시럽 2kg", spec: "바닐라", qty: 5, price: 18000 }], deposits: [{ date: todayStr(-20), amount: 50000, memo: "부분 입금" }] },
+          { id: 107, no: "S-2026-107", type: "invoice", date: todayStr(-10), clientId: 11, vatMode: "separate", termDays: 30, memo: "원두 15kg", items: [{ name: "커피 원두 1kg", spec: "블렌드", qty: 15, price: 28000 }], deposits: [] },
+          { id: 108, no: "S-2026-109", type: "invoice", date: todayStr(-4), clientId: 12, vatMode: "separate", termDays: 30, memo: "생수 10박스", items: [{ name: "생수 500ml 1박스", spec: "24병", qty: 10, price: 12000 }], deposits: [{ date: todayStr(-1), amount: 132000, memo: "완납" }] },
+          { id: 109, no: "Q-2026-051", type: "quote", date: todayStr(-3), clientId: 14, vatMode: "separate", termDays: 60, validUntil: todayStr(27), memo: "생수 60박스 견적", items: [{ name: "생수 500ml 1박스", spec: "24병", qty: 60, price: 12000 }], deposits: [] }
+        ]
+      };
+    }
+
+    function sampleData() {
+      const d = defaultData();
+      d.isSample = true;
+      return d;
+    }
+    function blankState() {
+      return {
+        isSample: false,
+        settings: { companyName: "내 사업장", owner: "", bizNo: "", phone: "", address: "", email: "", bank: "", account: "", holder: "", vatRate: 0.1, defaultTerm: 30, defaultValid: 30 },
+        clients: [], items: [], docs: []
+      };
+    }
+
+    let state = (() => {
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.settings && parsed.docs) {
+            if (typeof parsed.isSample !== "boolean") parsed.isSample = false;
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return sampleData();
+    })();
+
+    let editingId = null;
+    let draft = null;
+    let armedKey = null;
+    let toastTimer = null;
+
+    function persist() {
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    }
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      if (toastTimer && typeof clearTimeout === "function") { try { clearTimeout(toastTimer); } catch (e) {} }
+      toastTimer = setTimeout(() => { el.classList.remove("show"); }, 2600);
+    }
+
+    /* ── 2단계 확인(화면 안) · 예시 데이터 배너 ── */
+    function twoStep(key, fn) {
+      if (armedKey !== key) {
+        armedKey = key;
+        refreshLists();
+        refreshStaticUI();
+        toast("한 번 더 누르면 실행됩니다. [취소]를 누르면 그만둡니다");
+        return;
+      }
+      armedKey = null;
+      refreshLists();
+      refreshStaticUI();
+      fn();
+    }
+    function cancelArmed() {
+      if (!armedKey) return;
+      armedKey = null;
+      refreshLists();
+      refreshStaticUI();
+      toast("취소했습니다");
+    }
+    function refreshLists() { renderDash(); renderCompose(); renderMaster(); }
+    function refreshStaticUI() {
+      const btns = document.querySelectorAll("[data-twostep]");
+      for (let i = 0; i < btns.length; i++) {
+        const b = btns[i];
+        const key = b.getAttribute("data-twostep");
+        const on = armedKey === key;
+        b.classList.toggle("armed", on);
+        const main = (typeof b.querySelector === "function") ? b.querySelector(".btn-main") : null;
+        if (main) main.textContent = on ? b.getAttribute("data-armed-label") : b.getAttribute("data-label");
+      }
+      const cancels = document.querySelectorAll("[data-cancel-for]");
+      for (let i = 0; i < cancels.length; i++) cancels[i].hidden = armedKey !== cancels[i].getAttribute("data-cancel-for");
+      renderSampleBannerNote();
+    }
+    function renderSampleBannerNote() {
+      const note = document.getElementById("sampleBannerNote");
+      if (!note || !state || !state.isSample) return;
+      const c = state.clients.length, it = state.items.length, d = state.docs.length;
+      if (armedKey === "clearSample") {
+        note.textContent = "정말 비울까요? 예시 거래처 " + c + "곳 · 품목 " + it + "개 · 문서 " + d + "건이 모두 지워지고 빈 장부가 됩니다. [취소 — 그만두기]를 누르면 그대로 남습니다.";
+      } else {
+        note.textContent = "지금 보이는 거래처 " + c + "곳 · 품목 " + it + "개 · 문서 " + d + "건은 실제 기록이 아닌 예시입니다. 내 거래처를 등록하거나 [내 기록으로 비우기]를 누르면 예시가 사라지고 내 기록만 남습니다.";
+      }
+    }
+    function renderSampleBanner() {
+      const b = document.getElementById("sampleBanner");
+      if (!b) return;
+      const on = !!(state && state.isSample);
+      b.hidden = !on;
+      if (on) renderSampleBannerNote();
+    }
+    function readNumField(id, fallback) {
+      const el = document.getElementById(id);
+      const raw = String(el.value === null || el.value === undefined ? "" : el.value).trim().replace(/,/g, "");
+      if (raw === "") { el.value = fallback; return fallback; }
+      const v = parseFloat(raw);
+      if (!isFinite(v) || v < 0) { el.value = fallback; return fallback; }
+      el.value = v;
+      return v;
+    }
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function vatRate() { return Number(state.settings.vatRate) || 0.1; }
+
+    function docCalc(doc) {
+      let supply = 0, tax = 0;
+      (doc.items || []).forEach(it => {
+        const amt = Math.round((Number(it.qty) || 0) * (Number(it.price) || 0));
+        if (doc.vatMode === "included") {
+          const s = Math.round(amt / (1 + vatRate()));
+          supply += s; tax += amt - s;
+        } else if (doc.vatMode === "exempt") {
+          supply += amt;
+        } else {
+          supply += amt; tax += Math.round(amt * vatRate());
+        }
+      });
+      const total = supply + tax;
+      const paid = (doc.deposits || []).reduce((s, x) => s + (Number(x.amount) || 0), 0);
+      const balance = Math.max(0, total - paid);
+      return { supply: supply, tax: tax, total: total, paid: paid, balance: balance };
+    }
+
+    function docStatus(doc) {
+      const c = docCalc(doc);
+      if (doc.type === "quote") {
+        const expired = doc.validUntil && doc.validUntil < todayStr();
+        return { code: "quote", label: expired ? "견적(기간만료)" : "견적서", cls: expired ? "muted" : "blue", due: doc.validUntil || "", over: 0 };
+      }
+      const due = addDays(doc.date, doc.termDays || state.settings.defaultTerm || 30);
+      const over = c.balance > 0 ? Math.max(0, daysBetween(due, todayStr())) : 0;
+      if (c.balance <= 0) return { code: "paid", label: "입금완료", cls: "ok", due: due, over: 0 };
+      if (over > 0) return { code: "overdue", label: (c.paid > 0 ? "일부입금·연체 " : "연체 ") + over + "일", cls: "danger", due: due, over: over };
+      if (c.paid > 0) return { code: "partial", label: "일부입금", cls: "warn", due: due, over: 0 };
+      return { code: "unpaid", label: "미입금", cls: "warn", due: due, over: 0 };
+    }
+
+    function clientById(id) { return state.clients.find(c => c.id === Number(id)); }
+
+    function renderAll() {
+      document.getElementById("companyHeader").textContent = (state.settings.companyName || "내 사업장") + " · 견적·거래명세서·미수금 정리";
+      document.getElementById("sCompany").value = state.settings.companyName || "";
+      document.getElementById("sOwner").value = state.settings.owner || "";
+      document.getElementById("sBizNo").value = state.settings.bizNo || "";
+      document.getElementById("sPhone").value = state.settings.phone || "";
+      document.getElementById("sAddress").value = state.settings.address || "";
+      document.getElementById("sEmail").value = state.settings.email || "";
+      document.getElementById("sBank").value = state.settings.bank || "";
+      document.getElementById("sAccount").value = state.settings.account || "";
+      document.getElementById("sHolder").value = state.settings.holder || "";
+      document.getElementById("sVat").value = Math.round(vatRate() * 1000) / 10;
+      document.getElementById("sTerm").value = state.settings.defaultTerm || 30;
+      document.getElementById("sValid").value = state.settings.defaultValid || 30;
+
+      renderDash();
+      renderCompose();
+      renderMaster();
+      renderDunningSelect();
+      renderMessages();
+      renderPrintSelect();
+      renderPrint();
+      renderSampleBanner();
+      refreshStaticUI();
+    }
+
+    function renderDash() {
+      let sales = 0, paid = 0, balance = 0, overdue = 0;
+      const age = { a1: 0, a2: 0, a3: 0, a4: 0 };
+      state.docs.forEach(d => {
+        if (d.type !== "invoice") return;
+        const c = docCalc(d);
+        const st = docStatus(d);
+        sales += c.total; paid += c.paid; balance += c.balance;
+        if (c.balance > 0 && st.over > 0) {
+          overdue += c.balance;
+          if (st.over <= 30) age.a1 += c.balance;
+          else if (st.over <= 60) age.a2 += c.balance;
+          else if (st.over <= 90) age.a3 += c.balance;
+          else age.a4 += c.balance;
+        }
+      });
+      document.getElementById("kpiSales").textContent = fmt(sales);
+      document.getElementById("kpiPaid").textContent = fmt(paid);
+      document.getElementById("kpiBalance").textContent = fmt(balance);
+      document.getElementById("kpiOverdue").textContent = fmt(overdue);
+      document.getElementById("age1").textContent = fmt(age.a1);
+      document.getElementById("age2").textContent = fmt(age.a2);
+      document.getElementById("age3").textContent = fmt(age.a3);
+      document.getElementById("age4").textContent = fmt(age.a4);
+
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const flt = document.getElementById("filterStatus").value;
+      const list = state.docs.filter(d => {
+        const st = docStatus(d);
+        const client = clientById(d.clientId);
+        const text = ((d.no || "") + " " + (client ? client.name : "") + " " + (d.items || []).map(x => x.name).join(" ")).toLowerCase();
+        if (q && text.indexOf(q) < 0) return false;
+        if (flt === "all") return true;
+        if (flt === "unpaid") return d.type === "invoice" && st.code !== "paid";
+        if (flt === "overdue") return d.type === "invoice" && st.over > 0;
+        if (flt === "paid") return d.type === "invoice" && st.code === "paid";
+        if (flt === "quote") return d.type === "quote";
+        return true;
+      }).sort((a, b) => (a.date < b.date ? 1 : -1));
+
+      const box = document.getElementById("docList");
+      if (!list.length) {
+        box.innerHTML = `<div class="card muted">조건에 맞는 문서가 없습니다. [+ 새 거래명세서 만들기]로 시작해 보세요.</div>`;
+        return;
+      }
+      box.innerHTML = list.map(d => {
+        const c = docCalc(d);
+        const st = docStatus(d);
+        const client = clientById(d.clientId);
+        const typeTxt = d.type === "quote" ? "견적서" : "거래명세서";
+        const dueTxt = d.type === "quote" ? ("유효기간 " + (d.validUntil || "-")) : ("결제기한 " + st.due);
+        const right = d.type === "quote"
+          ? `<span class="pill ${st.cls}">${st.label}</span>`
+          : `<span class="pill ${st.cls}">${st.label}</span>`;
+        const depBtn = d.type === "invoice" ? `<button type="button" class="btn-sm btn-emerald" onclick="openDoc(${d.id}, true)">입금 추가</button>` : "";
+        return `<div class="doc-item">
+          <div class="doc-head">
+            <div><span class="pill ${d.type === "quote" ? "blue" : "ok"}">${typeTxt}</span> <strong>${esc(d.no)}</strong> <span class="muted">${esc(client ? client.name : "거래처 없음")}</span></div>
+            ${right}
+          </div>
+          <div class="doc-meta">
+            <div><span class="muted">발행일</span><br><strong>${esc(d.date)}</strong></div>
+            <div><span class="muted">합계</span><br><strong>${fmt(c.total)}</strong></div>
+            <div><span class="muted">${d.type === "invoice" ? "남은 미수금" : "견적 금액"}</span><br><strong>${fmt(d.type === "invoice" ? c.balance : c.total)}</strong></div>
+          </div>
+          <div class="muted" style="margin-bottom:6px;">${esc(dueTxt)} · ${esc((d.items || []).map(x => x.name).slice(0, 3).join(", "))}${(d.items || []).length > 3 ? " 외" : ""}${d.type === "invoice" && c.paid > 0 ? " · 입금 " + fmt(c.paid) : ""}</div>
+          <div class="row-actions">
+            <button type="button" class="btn-sm" onclick="openDoc(${d.id})">열어서 수정</button>
+            ${depBtn}
+            <button type="button" class="btn-sm btn-ghost" onclick="printDoc(${d.id})">A4 인쇄</button>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    function blankDraft(type) {
+      const c = state.clients[0];
+      return {
+        id: null, no: "", type: type || "invoice", date: todayStr(),
+        clientId: c ? c.id : null,
+        vatMode: "separate",
+        termDays: (c && c.termDays) ? c.termDays : (state.settings.defaultTerm || 30),
+        validUntil: addDays(todayStr(), state.settings.defaultValid || 30),
+        memo: "", items: [{ name: "", spec: "", qty: 1, price: 0 }], deposits: []
+      };
+    }
+
+    function newDoc(type) {
+      editingId = null;
+      armedKey = null;
+      draft = blankDraft(type);
+      switchTab("compose");
+      renderCompose();
+    }
+
+    function openDoc(id, focusDeposit) {
+      const d = state.docs.find(x => x.id === id);
+      if (!d) return;
+      armedKey = null;
+      editingId = d.id;
+      draft = JSON.parse(JSON.stringify(d));
+      if (!draft.deposits) draft.deposits = [];
+      switchTab("compose");
+      renderCompose();
+      if (focusDeposit) document.getElementById("depositCard").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function nextDocNo(type, dateVal) {
+      const y = (dateVal || todayStr()).slice(0, 4);
+      const prefix = type === "quote" ? "Q-" : "S-";
+      const n = state.docs.filter(d => d.no && d.no.indexOf(prefix + y + "-") === 0).length + 1;
+      return prefix + y + "-" + String(n).padStart(3, "0");
+    }
+
+    function renderCompose() {
+      if (!draft) { draft = blankDraft("invoice"); editingId = null; }
+      document.getElementById("composeTitle").textContent = editingId ? ("문서 수정 · " + draft.no) : "새 문서 작성";
+      document.getElementById("dType").value = draft.type;
+      const cOpts = state.clients.map(c => `<option value="${c.id}">${esc(c.name)}${c.contact ? " (" + esc(c.contact) + ")" : ""}</option>`).join("");
+      const cSel = document.getElementById("dClient");
+      cSel.innerHTML = cOpts || `<option value="">거래처를 먼저 등록해 주세요</option>`;
+      if (draft.clientId) cSel.value = String(draft.clientId);
+      document.getElementById("dDate").value = draft.date || todayStr();
+      document.getElementById("dVat").value = draft.vatMode || "separate";
+      document.getElementById("dTerm").value = draft.termDays || 30;
+      document.getElementById("dValid").value = state.settings.defaultValid || 30;
+      if (draft.validUntil) {
+        const v = daysBetween(draft.date || todayStr(), draft.validUntil);
+        document.getElementById("dValid").value = v > 0 ? v : 0;
+      }
+      document.getElementById("dMemo").value = draft.memo || "";
+
+      renderLines();
+      renderDeposits();
+      recalcDraft();
+    }
+
+    function renderLines() {
+      const box = document.getElementById("lineList");
+      const itemOpts = state.items.map(it => `<option value="${it.id}">${esc(it.name)} (${fmt(it.price)})</option>`).join("");
+      box.innerHTML = (draft.items || []).map((ln, i) => `
+        <div class="line-row">
+          <div class="line-grid">
+            <div>
+              <label>품목 고르기</label>
+              <select onchange="pickItem(${i}, this.value)">
+                <option value="">직접 입력</option>
+                ${itemOpts}
+              </select>
+              <input type="text" placeholder="품목명" value="${esc(ln.name)}" oninput="updateLine(${i}, 'name', this.value)" style="margin-top:6px;" />
+            </div>
+            <div>
+              <label>규격</label>
+              <input type="text" placeholder="예: 1kg" value="${esc(ln.spec || "")}" oninput="updateLine(${i}, 'spec', this.value)" />
+            </div>
+            <div>
+              <label>수량</label>
+              <input type="number" inputmode="numeric" value="${ln.qty}" oninput="updateLine(${i}, 'qty', this.value)" />
+            </div>
+            <div>
+              <label>단가 (원)</label>
+              <input type="number" inputmode="numeric" value="${ln.price}" oninput="updateLine(${i}, 'price', this.value)" />
+            </div>
+            <div class="line-amt" id="lineAmt${i}">0원</div>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn-sm btn-danger" onclick="removeLine(${i})">이 줄 지우기</button>
+          </div>
+        </div>`).join("");
+    }
+
+    function pickItem(i, val) {
+      if (!val) return;
+      const it = state.items.find(x => x.id === Number(val));
+      if (!it) return;
+      draft.items[i].name = it.name;
+      draft.items[i].spec = it.spec || "";
+      draft.items[i].price = it.price;
+      if (!draft.items[i].qty) draft.items[i].qty = 1;
+      if (it.tax === "면세" && draft.vatMode !== "exempt") draft.vatMode = "exempt";
+      renderCompose();
+    }
+
+    function updateLine(i, field, val) {
+      if (!draft.items[i]) return;
+      /* 입력 중에는 빈 칸("")을 그대로 둡니다. 숫자로 바꾸는 건 계산할 때(Number(...))만 */
+      draft.items[i][field] = val;
+      recalcDraft();
+    }
+    function addLine() {
+      draft.items.push({ name: "", spec: "", qty: 1, price: 0 });
+      renderLines();
+      recalcDraft();
+    }
+    function removeLine(i) {
+      if (draft.items.length <= 1) { toast("품목 줄은 최소 1개가 필요합니다."); return; }
+      draft.items.splice(i, 1);
+      renderLines();
+      recalcDraft();
+    }
+
+    function onDraftHeaderChange() {
+      draft.type = document.getElementById("dType").value;
+      draft.clientId = Number(document.getElementById("dClient").value) || null;
+      draft.date = document.getElementById("dDate").value || todayStr();
+      draft.vatMode = document.getElementById("dVat").value;
+      draft.termDays = Number(document.getElementById("dTerm").value) || 30;
+      const vd = Number(document.getElementById("dValid").value) || 0;
+      draft.validUntil = addDays(draft.date, vd);
+      draft.memo = document.getElementById("dMemo").value;
+      recalcDraft();
+    }
+    function onClientChange() {
+      const c = clientById(document.getElementById("dClient").value);
+      if (c && c.termDays) document.getElementById("dTerm").value = c.termDays;
+      onDraftHeaderChange();
+    }
+
+    function recalcDraft() {
+      draft.type = document.getElementById("dType").value;
+      draft.clientId = Number(document.getElementById("dClient").value) || draft.clientId;
+      draft.date = document.getElementById("dDate").value || draft.date;
+      draft.vatMode = document.getElementById("dVat").value;
+      draft.termDays = Number(document.getElementById("dTerm").value) || 30;
+      const vd = Number(document.getElementById("dValid").value) || 0;
+      if (vd > 0) draft.validUntil = addDays(draft.date, vd);
+      const c = docCalc(draft);
+      (draft.items || []).forEach((ln, i) => {
+        const el = document.getElementById("lineAmt" + i);
+        if (el) el.textContent = fmt(Math.round((Number(ln.qty) || 0) * (Number(ln.price) || 0)));
+      });
+      const noPreview = editingId ? draft.no : nextDocNo(draft.type, draft.date);
+      let statusLine = "";
+      if (draft.type === "invoice") {
+        const due = addDays(draft.date, draft.termDays || 30);
+        const over = c.balance > 0 ? Math.max(0, daysBetween(due, todayStr())) : 0;
+        statusLine = `결제기한 ${due}${over > 0 ? " · 연체 " + over + "일" : ""} · 남은 미수금 ${fmt(c.balance)}`;
+      } else {
+        statusLine = `견적서 · 유효기간 ${draft.validUntil || "-"}`;
+      }
+      document.getElementById("draftTotals").innerHTML = `
+        <div class="t-row"><span>문서번호 (미리보기)</span><span>${esc(noPreview)}</span></div>
+        <div class="t-row"><span>공급가액</span><span>${fmt(c.supply)}</span></div>
+        <div class="t-row"><span>부가세 (${draft.vatMode === "exempt" ? "면세" : draft.vatMode === "included" ? "포함" : "별도"})</span><span>${fmt(c.tax)}</span></div>
+        <div class="t-row t-big"><span>합계금액</span><span>${fmt(c.total)}</span></div>
+        <div class="t-kor">일금 ${numToKor(c.total)}원정</div>
+        <div class="t-kor">${esc(statusLine)}</div>`;
+
+      const isQuoteEdit = editingId && draft.type === "quote";
+      document.getElementById("btnConvert").style.display = isQuoteEdit ? "inline-flex" : "none";
+      document.getElementById("btnDeleteDoc").style.display = editingId ? "inline-flex" : "none";
+    }
+
+    function saveDoc() {
+      onDraftHeaderChange();
+      const client = clientById(draft.clientId);
+      if (!client) { toast("거래처를 먼저 등록하거나 골라 주세요."); return; }
+      const validItems = (draft.items || []).filter(x => String(x.name || "").trim() !== "" && Number(x.qty) > 0);
+      if (!validItems.length) { toast("품목명과 수량을 입력해 주세요."); return; }
+      draft.items = validItems;
+      if (editingId) {
+        const idx = state.docs.findIndex(d => d.id === editingId);
+        if (idx >= 0) state.docs[idx] = JSON.parse(JSON.stringify(draft));
+        toast("문서를 수정해 저장했습니다!");
+      } else {
+        const id = Date.now();
+        draft.id = id;
+        if (!draft.no) draft.no = nextDocNo(draft.type, draft.date);
+        state.docs.unshift(JSON.parse(JSON.stringify(draft)));
+        editingId = id;
+        toast("새 문서를 저장했습니다! (" + draft.no + ")");
+      }
+      persist();
+      renderAll();
+    }
+
+    function convertQuoteToInvoice() {
+      if (!editingId || draft.type !== "quote") return;
+      twoStep("convert", doConvertQuoteToInvoice);
+    }
+    function doConvertQuoteToInvoice() {
+      const dateNow = todayStr();
+      const client = clientById(draft.clientId);
+      const nd = JSON.parse(JSON.stringify(draft));
+      nd.id = Date.now();
+      nd.type = "invoice";
+      nd.date = dateNow;
+      nd.no = nextDocNo("invoice", dateNow);
+      nd.termDays = (client && client.termDays) ? client.termDays : (state.settings.defaultTerm || 30);
+      nd.deposits = [];
+      nd.memo = (draft.memo || "") + (draft.memo ? " · " + draft.no + " 견적 전환" : draft.no + " 견적 전환");
+      state.docs.unshift(nd);
+      editingId = nd.id;
+      draft = JSON.parse(JSON.stringify(nd));
+      persist();
+      renderAll();
+      toast("거래명세서 " + nd.no + "로 전환했습니다!");
+    }
+
+    function deleteCurrentDoc() {
+      if (!editingId) return;
+      twoStep("delDoc", doDeleteCurrentDoc);
+    }
+    function doDeleteCurrentDoc() {
+      state.docs = state.docs.filter(d => d.id !== editingId);
+      editingId = null;
+      draft = blankDraft("invoice");
+      persist();
+      renderAll();
+      toast("문서를 삭제했습니다.");
+    }
+
+    function renderDeposits() {
+      const box = document.getElementById("depositList");
+      const hint = document.getElementById("depositHint");
+      if (!editingId) {
+        box.innerHTML = "";
+        hint.textContent = "문서를 먼저 저장하면 아래에서 입금을 나눠 기록할 수 있습니다.";
+        return;
+      }
+      hint.textContent = "입금받을 때마다 날짜와 금액을 나눠 기록하면 남은 미수금과 연체일이 자동으로 다시 계산됩니다.";
+      const c = docCalc(draft);
+      const rows = (draft.deposits || []).map((x, i) => {
+        const armed = armedKey === "dep:" + i;
+        return `
+        <div class="doc-item" style="margin-bottom:8px;">
+          <div class="doc-head">
+            <div><strong>${esc(x.date)}</strong> · ${fmt(x.amount)} <span class="muted">${esc(x.memo || "")}</span></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+              <button type="button" class="btn-sm btn-danger${armed ? " armed" : ""}" onclick="removeDeposit(${i})">${armed ? "한 번 더 누르면 삭제" : "지우기"}</button>
+              ${armed ? `<button type="button" class="btn-sm btn-ghost" onclick="cancelArmed()">취소</button>` : ""}
+            </div>
+          </div>
+        </div>`;
+      }).join("");
+      box.innerHTML = (rows || `<div class="muted">아직 기록된 입금이 없습니다.</div>`) +
+        `<div class="notice-box" style="margin-top:8px;">합계 ${fmt(c.total)} · 입금 ${fmt(c.paid)} · 남은 미수금 <strong>${fmt(c.balance)}</strong></div>`;
+      document.getElementById("depDate").value = document.getElementById("depDate").value || todayStr();
+    }
+    function addDeposit() {
+      if (!editingId) { toast("문서를 먼저 저장해 주세요."); return; }
+      const amount = Number(document.getElementById("depAmount").value) || 0;
+      if (amount <= 0) { toast("입금 금액을 입력해 주세요."); return; }
+      const date = document.getElementById("depDate").value || todayStr();
+      const memo = document.getElementById("depMemo").value.trim();
+      draft.deposits = draft.deposits || [];
+      draft.deposits.push({ date: date, amount: amount, memo: memo });
+      const idx = state.docs.findIndex(d => d.id === editingId);
+      if (idx >= 0) state.docs[idx] = JSON.parse(JSON.stringify(draft));
+      document.getElementById("depAmount").value = "";
+      document.getElementById("depMemo").value = "";
+      persist();
+      renderAll();
+      toast("입금 " + fmt(amount) + "을 기록했습니다!");
+    }
+    function removeDeposit(i) {
+      const key = "dep:" + i;
+      if (armedKey !== key) { armedKey = key; refreshLists(); refreshStaticUI(); toast("한 번 더 누르면 이 입금 기록이 지워집니다"); return; }
+      armedKey = null;
+      draft.deposits.splice(i, 1);
+      const idx = state.docs.findIndex(d => d.id === editingId);
+      if (idx >= 0) state.docs[idx] = JSON.parse(JSON.stringify(draft));
+      persist();
+      renderAll();
+      toast("입금 기록을 지웠습니다.");
+    }
+
+    function renderMaster() {
+      const cb = document.getElementById("clientList");
+      cb.innerHTML = state.clients.length ? state.clients.map(c => {
+        const armed = armedKey === "client:" + c.id;
+        return `
+        <div class="doc-item" style="margin-bottom:8px;">
+          <div class="doc-head">
+            <div><strong>${esc(c.name)}</strong> <span class="muted">${esc(c.contact || "")} · ${esc(c.phone || "")} · 결제 ${Number(c.termDays) || 30}일</span></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+              <button type="button" class="btn-sm btn-danger${armed ? " armed" : ""}" onclick="removeClient(${c.id})">${armed ? "한 번 더 누르면 삭제" : "삭제"}</button>
+              ${armed ? `<button type="button" class="btn-sm btn-ghost" onclick="cancelArmed()">취소</button>` : ""}
+            </div>
+          </div>
+          <div class="muted">${esc(c.memo || "")}</div>
+        </div>`;
+      }).join("") : `<div class="muted">등록된 거래처가 없습니다.</div>`;
+
+      const ib = document.getElementById("itemList");
+      ib.innerHTML = state.items.length ? state.items.map(it => {
+        const armed = armedKey === "item:" + it.id;
+        return `
+        <div class="doc-item" style="margin-bottom:8px;">
+          <div class="doc-head">
+            <div><strong>${esc(it.name)}</strong> <span class="muted">${esc(it.spec || "")} · ${fmt(it.price)} · ${esc(it.tax || "과세")}</span></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+              <button type="button" class="btn-sm btn-danger${armed ? " armed" : ""}" onclick="removeItem(${it.id})">${armed ? "한 번 더 누르면 삭제" : "삭제"}</button>
+              ${armed ? `<button type="button" class="btn-sm btn-ghost" onclick="cancelArmed()">취소</button>` : ""}
+            </div>
+          </div>
+        </div>`;
+      }).join("") : `<div class="muted">등록된 품목이 없습니다.</div>`;
+    }
+    function addClient() {
+      const name = document.getElementById("cName").value.trim();
+      if (!name) { toast("거래처 상호를 입력해 주세요."); return; }
+      const wasSample = state.isSample === true;
+      if (wasSample) { state = blankState(); editingId = null; draft = null; armedKey = null; }
+      state.isSample = false;
+      state.clients.push({
+        id: Date.now(), name: name,
+        contact: document.getElementById("cContact").value.trim(),
+        phone: document.getElementById("cPhone").value.trim(),
+        termDays: Number(document.getElementById("cTerm").value) || 30,
+        memo: document.getElementById("cMemo").value.trim()
+      });
+      document.getElementById("cName").value = "";
+      document.getElementById("cContact").value = "";
+      document.getElementById("cPhone").value = "";
+      document.getElementById("cMemo").value = "";
+      persist(); renderAll();
+      toast(wasSample ? "예시 데이터를 비우고 내 거래처를 등록했습니다!" : name + " 거래처를 저장했습니다!");
+    }
+    function removeClient(id) {
+      const used = state.docs.some(d => d.clientId === id);
+      if (used) { toast("이 거래처가 들어간 문서가 있어 지울 수 없습니다."); return; }
+      const key = "client:" + id;
+      if (armedKey !== key) { armedKey = key; refreshLists(); refreshStaticUI(); toast("한 번 더 누르면 이 거래처가 삭제됩니다"); return; }
+      armedKey = null;
+      state.clients = state.clients.filter(c => c.id !== id);
+      persist(); renderAll(); toast("거래처를 지웠습니다.");
+    }
+    function addItem() {
+      const name = document.getElementById("iName").value.trim();
+      const price = Number(document.getElementById("iPrice").value) || 0;
+      if (!name || price <= 0) { toast("품목명과 단가를 입력해 주세요."); return; }
+      const wasSample = state.isSample === true;
+      if (wasSample) { state = blankState(); editingId = null; draft = null; armedKey = null; }
+      state.isSample = false;
+      state.items.push({
+        id: Date.now(), name: name,
+        spec: document.getElementById("iSpec").value.trim(),
+        price: price, tax: document.getElementById("iTax").value
+      });
+      document.getElementById("iName").value = "";
+      document.getElementById("iSpec").value = "";
+      document.getElementById("iPrice").value = "";
+      persist(); renderAll();
+      toast(wasSample ? "예시 데이터를 비우고 내 품목을 등록했습니다!" : name + " 품목을 저장했습니다!");
+    }
+    function removeItem(id) {
+      const key = "item:" + id;
+      if (armedKey !== key) { armedKey = key; refreshLists(); refreshStaticUI(); toast("한 번 더 누르면 이 품목이 단가표에서 삭제됩니다"); return; }
+      armedKey = null;
+      state.items = state.items.filter(i => i.id !== id);
+      persist(); renderAll(); toast("품목을 지웠습니다.");
+    }
+
+    function renderDunningSelect() {
+      const sel = document.getElementById("msgDoc");
+      const prev = sel.value;
+      const docs = state.docs.filter(d => d.type === "invoice" && docCalc(d).balance > 0).sort((a, b) => (a.date < b.date ? 1 : -1));
+      sel.innerHTML = docs.length ? docs.map(d => {
+        const c = docCalc(d); const client = clientById(d.clientId);
+        return `<option value="${d.id}">${esc(d.no)} · ${esc(client ? client.name : "")} · 남은 ${fmt(c.balance)}</option>`;
+      }).join("") : `<option value="">받을 돈이 남은 거래명세서가 없습니다</option>`;
+      if (prev && docs.some(d => String(d.id) === prev)) sel.value = prev;
+    }
+
+    function renderMessages() {
+      const box = document.getElementById("msgList");
+      const id = Number(document.getElementById("msgDoc").value);
+      const d = state.docs.find(x => x.id === id);
+      if (!d) { box.innerHTML = `<div class="muted">미수금이 남은 거래명세서가 생기면 문구가 자동으로 만들어집니다.</div>`; return; }
+      const c = docCalc(d);
+      const st = docStatus(d);
+      const client = clientById(d.clientId);
+      const s = state.settings;
+      const bank = (s.bank || "○○은행") + " " + (s.account || "000-000-000000") + " (예금주 " + (s.holder || s.companyName || "") + ")";
+      const itemLine = (d.items || []).map(x => x.name + " " + x.qty + "개").slice(0, 3).join(", ") + ((d.items || []).length > 3 ? " 외" : "");
+      const when = document.getElementById("msgTime").value || "오늘 중";
+      const over = st.over || 0;
+      const templates = [
+        {
+          title: "1. 결제 예정 부드러운 안내 (기한 전후)",
+          body: `[${s.companyName}] 안녕하세요, ${client ? client.name : "거래처"} ${client && client.contact ? client.contact + " " : ""}담당자님. ${d.no} 거래명세서(${itemLine}) 금액은 ${fmt(c.total)}이며, 결제기한은 ${st.due}입니다.${c.paid > 0 ? " 현재까지 " + fmt(c.paid) + "을 입금해 주셨고 남은 금액은 " + fmt(c.balance) + "입니다." : ""} 확인해 보시고 궁금한 점 있으시면 편하게 말씀해 주세요. 입금 계좌는 ${bank}입니다. 감사합니다.`
+        },
+        {
+          title: "2. 정중한 입금 요청 (연체 1~14일)",
+          body: `[${s.companyName}] ${client ? client.name : "거래처"} 담당자님, 안녕하세요. ${d.no} 거래명세서 남은 금액 ${fmt(c.balance)}의 결제기한(${st.due})이 지나 안내드립니다.${over > 0 ? " 오늘 기준 " + over + "일 지났습니다." : ""} 바쁘시겠지만 ${when} 입금 부탁드립니다. 입금 계좌는 ${bank}이며, 이미 입금하셨다면 넓은 마음으로 양해 부탁드립니다. 감사합니다.`
+        },
+        {
+          title: "3. 연체 확인·일정 문의 (15일 이상)",
+          body: `[${s.companyName}] ${client ? client.name : "거래처"} 담당자님, ${d.no} 거래명세서 ${fmt(c.total)} 중 남은 미수금 ${fmt(c.balance)}이 결제기한(${st.due})보다 ${over}일 지연되어 연락드립니다. 혹시 확인이 필요하시거나 입금 일정이 어려우시면 편하게 회신 주세요. 가능하신 날짜를 알려주시면 맞춰서 다시 안내드리겠습니다. 입금 계좌: ${bank}. 감사합니다.`
+        },
+        {
+          title: "4. 분할 입금 제안 (금액이 클 때)",
+          body: `[${s.companyName}] ${client ? client.name : "거래처"} 담당자님, ${d.no} 거래명세서 남은 금액 ${fmt(c.balance)} 관련해 부담을 덜어드리고자 안내드립니다. 예를 들어 ${when} 절반, 다음 주 나머지로 나눠 입금하셔도 괜찮습니다. 원하시는 날짜와 금액을 말씀해 주시면 기록해 두겠습니다. 입금 계좌는 ${bank}입니다. 감사합니다.`
+        }
+      ];
+      box.innerHTML = templates.map((t, i) => `
+        <div class="template-item">
+          <h3>${t.title}</h3>
+          <textarea readonly id="tpl_${i}">${esc(t.body)}</textarea>
+          <div class="row-actions"><button type="button" class="btn-sm btn-ghost" onclick="copyText('tpl_${i}')">문구 복사하기</button></div>
+        </div>`).join("");
+    }
+
+    function copyText(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(el.value).then(() => toast("복사했어요! 카톡·문자에 붙여 넣으세요.")).catch(() => fallbackCopy(el));
+      } else { fallbackCopy(el); }
+    }
+    function fallbackCopy(el) {
+      el.select(); el.setSelectionRange(0, 99999);
+      document.execCommand("copy");
+      toast("복사했어요! 카톡·문자에 붙여 넣으세요.");
+    }
+
+    function renderPrintSelect() {
+      const sel = document.getElementById("printDoc");
+      const prev = sel.value;
+      const docs = [...state.docs].sort((a, b) => (a.date < b.date ? 1 : -1));
+      sel.innerHTML = docs.length ? docs.map(d => {
+        const client = clientById(d.clientId);
+        return `<option value="${d.id}">${d.type === "quote" ? "[견적서]" : "[거래명세서]"} ${esc(d.no)} · ${esc(client ? client.name : "")}</option>`;
+      }).join("") : `<option value="">출력할 문서가 없습니다</option>`;
+      if (prev && docs.some(d => String(d.id) === prev)) sel.value = prev;
+      else if (editingId && docs.some(d => String(d.id) === String(editingId))) sel.value = String(editingId);
+    }
+
+    function printDoc(id) {
+      document.getElementById("printDoc").value = String(id);
+      switchTab("print");
+      renderPrint();
+      setTimeout(() => window.print(), 150);
+    }
+
+    function renderPrint() {
+      const area = document.getElementById("printArea");
+      const id = Number(document.getElementById("printDoc").value);
+      const d = state.docs.find(x => x.id === id);
+      if (!d) { area.innerHTML = `<div class="muted">출력할 문서를 먼저 만들어 주세요.</div>`; return; }
+      const c = docCalc(d);
+      const st = docStatus(d);
+      const client = clientById(d.clientId);
+      const s = state.settings;
+      const isQuote = d.type === "quote";
+      const title = isQuote ? "견 적 서" : "거 래 명 세 서";
+      const itemRows = (d.items || []).map((ln, i) => {
+        const amt = Math.round((Number(ln.qty) || 0) * (Number(ln.price) || 0));
+        let sup, tx;
+        if (d.vatMode === "included") { sup = Math.round(amt / (1 + vatRate())); tx = amt - sup; }
+        else if (d.vatMode === "exempt") { sup = amt; tx = 0; }
+        else { sup = amt; tx = Math.round(amt * vatRate()); }
+        return `<tr>
+          <td style="text-align:center;">${i + 1}</td>
+          <td>${esc(ln.name)}</td>
+          <td>${esc(ln.spec || "")}</td>
+          <td style="text-align:right;">${(Number(ln.qty) || 0).toLocaleString("ko-KR")}</td>
+          <td style="text-align:right;">${(Number(ln.price) || 0).toLocaleString("ko-KR")}</td>
+          <td style="text-align:right;">${sup.toLocaleString("ko-KR")}</td>
+          <td style="text-align:right;">${tx.toLocaleString("ko-KR")}</td>
+        </tr>`;
+      }).join("");
+      const depositRows = (d.deposits || []).map(x => `<tr><td style="text-align:center;">${esc(x.date)}</td><td style="text-align:right;">${Math.round(Number(x.amount) || 0).toLocaleString("ko-KR")}</td><td>${esc(x.memo || "")}</td></tr>`).join("");
+      area.innerHTML = `
+        <div style="text-align:center; margin-bottom:14px;">
+          <div style="font-size:12px; letter-spacing:4px; color:#444;">${isQuote ? "견적서" : "거래명세서"}</div>
+          <h2 style="margin:4px 0 2px; font-size:24px; letter-spacing:6px;">${title}</h2>
+          <div style="font-size:12px; color:#333;">문서번호 ${esc(d.no)} · 발행일 ${esc(d.date)}</div>
+        </div>
+        <div class="print-head">
+          <div class="print-box">
+            <strong>[공급자]</strong><br>
+            상호: ${esc(s.companyName || "")} · 대표자: ${esc(s.owner || "")}<br>
+            사업자등록번호: ${esc(s.bizNo || "")}<br>
+            주소: ${esc(s.address || "")}<br>
+            전화: ${esc(s.phone || "")} · 이메일: ${esc(s.email || "")}
+          </div>
+          <div class="print-box">
+            <strong>[공급받는자]</strong><br>
+            상호: ${esc(client ? client.name : "")} · 담당자: ${esc(client && client.contact ? client.contact : "")}<br>
+            연락처: ${esc(client && client.phone ? client.phone : "")}<br>
+            ${isQuote ? "견적 유효기간: " + esc(d.validUntil || "-") : "결제기한: " + esc(st.due)}
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr style="background:#eef2f7;">
+              <th style="width:6%;">No</th>
+              <th>품목</th>
+              <th style="width:14%;">규격</th>
+              <th style="width:10%;">수량</th>
+              <th style="width:14%;">단가</th>
+              <th style="width:15%;">공급가액</th>
+              <th style="width:12%;">세액</th>
+            </tr>
+          </thead>
+          <tbody>${itemRows}</tbody>
+          <tfoot>
+            <tr>
+              <td colspan="5" style="text-align:right; font-weight:700;">합계 (${d.vatMode === "exempt" ? "면세" : d.vatMode === "included" ? "부가세 포함" : "부가세 별도"})</td>
+              <td style="text-align:right; font-weight:700;">${c.supply.toLocaleString("ko-KR")}</td>
+              <td style="text-align:right; font-weight:700;">${c.tax.toLocaleString("ko-KR")}</td>
+            </tr>
+            <tr>
+              <td colspan="5" style="text-align:right; font-weight:700;">합계금액</td>
+              <td colspan="2" style="text-align:right; font-weight:800; font-size:15px;">${c.total.toLocaleString("ko-KR")} 원</td>
+            </tr>
+          </tfoot>
+        </table>
+        <div style="margin-top:10px; font-size:14px; font-weight:700;">일금 ${numToKor(c.total)}원정 (₩${c.total.toLocaleString("ko-KR")})</div>
+        ${!isQuote ? `
+          <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+            <div class="print-box" style="flex:2;">
+              <strong>[입금 계좌]</strong><br>
+              ${esc(s.bank || "")} ${esc(s.account || "")} (예금주 ${esc(s.holder || s.companyName || "")})
+            </div>
+            <div class="print-box" style="flex:1;">
+              <strong>[입금 현황]</strong><br>
+              합계 ${c.total.toLocaleString("ko-KR")}원 · 입금 ${c.paid.toLocaleString("ko-KR")}원<br>
+              <strong>남은 금액 ${c.balance.toLocaleString("ko-KR")}원</strong>${st.over > 0 ? " (연체 " + st.over + "일)" : ""}
+            </div>
+          </div>
+          ${depositRows ? `<div style="margin-top:10px;"><strong style="font-size:12px;">입금 내역</strong><table style="margin-top:4px;"><thead><tr style="background:#eef2f7;"><th style="width:24%;">입금일</th><th style="width:24%;">금액</th><th>메모</th></tr></thead><tbody>${depositRows}</tbody></table></div>` : ""}
+        ` : ""}
+        ${d.memo ? `<div style="margin-top:10px; font-size:12px;"><strong>메모:</strong> ${esc(d.memo)}</div>` : ""}
+        <div style="margin-top:18px; font-size:12px; text-align:center; color:#333;">${isQuote ? "위와 같이 견적드립니다." : "위 금액을 청구합니다."} &nbsp;&nbsp; ${esc(d.date)}</div>
+      `;
+    }
+
+    function saveSettings(showToast) {
+      state.settings.companyName = document.getElementById("sCompany").value.trim() || "내 사업장";
+      state.settings.owner = document.getElementById("sOwner").value.trim();
+      state.settings.bizNo = document.getElementById("sBizNo").value.trim();
+      state.settings.phone = document.getElementById("sPhone").value.trim();
+      state.settings.address = document.getElementById("sAddress").value.trim();
+      state.settings.email = document.getElementById("sEmail").value.trim();
+      state.settings.bank = document.getElementById("sBank").value.trim();
+      state.settings.account = document.getElementById("sAccount").value.trim();
+      state.settings.holder = document.getElementById("sHolder").value.trim();
+      state.settings.vatRate = readNumField("sVat", Math.round(vatRate() * 1000) / 10) / 100;
+      state.settings.defaultTerm = Math.round(readNumField("sTerm", Number(state.settings.defaultTerm) || 30));
+      state.settings.defaultValid = Math.round(readNumField("sValid", Number(state.settings.defaultValid) || 30));
+      persist(); renderAll();
+      if (showToast !== false) toast("사업장 정보를 저장했습니다!");
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "b2b_backup_" + todayStr() + ".json";
+      a.click();
+      toast("백업 파일을 저장했습니다!");
+    }
+    function importBackup(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed.settings || !parsed.docs) throw new Error("형식 오류");
+          parsed.isSample = parsed.isSample === true;
+          state = parsed;
+          editingId = null; draft = null; armedKey = null;
+          persist(); renderAll(); toast("백업 기록을 불러왔습니다!");
+        } catch (e) { toast("올바른 백업 파일이 아닙니다."); }
+      };
+      reader.readAsText(file, "utf-8");
+      ev.target.value = "";
+    }
+
+    function exportCsv() {
+      const lines = ["\uFEFF문서번호,종류,발행일,거래처,품목,규격,수량,단가,부가세방식,공급가액,세액,합계,입금누계,남은미수금,결제기한,연체일,상태,메모"];
+      state.docs.forEach(d => {
+        const c = docCalc(d); const st = docStatus(d); const client = clientById(d.clientId);
+        (d.items || []).forEach(ln => {
+          const amt = Math.round((Number(ln.qty) || 0) * (Number(ln.price) || 0));
+          let sup, tx;
+          if (d.vatMode === "included") { sup = Math.round(amt / (1 + vatRate())); tx = amt - sup; }
+          else if (d.vatMode === "exempt") { sup = amt; tx = 0; }
+          else { sup = amt; tx = Math.round(amt * vatRate()); }
+          const row = [d.no, d.type === "quote" ? "견적서" : "거래명세서", d.date, client ? client.name : "", ln.name, ln.spec || "", ln.qty, ln.price, d.vatMode === "included" ? "포함" : d.vatMode === "exempt" ? "면세" : "별도", sup, tx, sup + tx, c.paid, c.balance, d.type === "quote" ? (d.validUntil || "") : st.due, st.over, st.label, d.memo || ""];
+          lines.push(row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
+        });
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "b2b_docs_" + todayStr() + ".csv";
+      a.click();
+      toast("엑셀용 파일(CSV)을 저장했습니다!");
+    }
+
+    function doResetLogsOnly() {
+      state.docs = [];
+      editingId = null; draft = null;
+      persist(); renderAll(); toast("문서와 입금 기록을 깔끔히 비웠습니다! 사업장 정보·거래처·품목은 그대로입니다");
+    }
+    function doLoadSample() {
+      state = sampleData();
+      editingId = null; draft = null; armedKey = null;
+      persist(); renderAll(); toast("예시 데이터를 다시 넣었습니다!");
+    }
+    function doClearSample() {
+      state = blankState();
+      editingId = null; draft = null; armedKey = null;
+      persist(); renderAll(); toast("예시 데이터를 비웠습니다. [③ 거래처·품목]에서 내 거래처를 등록해 보세요");
+    }
+
+    function switchTab(name) {
+      if (armedKey) { armedKey = null; refreshLists(); refreshStaticUI(); }
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+      document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + name));
+      if (name === "print") renderPrint();
+      if (name === "dunning") { renderDunningSelect(); renderMessages(); }
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+    document.getElementById("searchInput").addEventListener("input", renderDash);
+    document.getElementById("filterStatus").addEventListener("change", renderDash);
+    document.getElementById("depDate").value = todayStr();
+
+    renderAll();
+  </script>
+</body>
+</html>
