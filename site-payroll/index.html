@@ -1,0 +1,1026 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>건설 일용직 노무비 정산기</title>
+<style>
+  :root {
+    --brand: #1E293B; --brand-soft: #334155; --brand-dark: #0F172A;
+    --accent: #D97706; --accent-bg: #FEF3C7; --accent-line: #FCD34D;
+    --bg: #F1F5F9; --card: #FFFFFF; --text: #0F172A; --muted: #475569; --line: #CBD5E1;
+    --ok: #047857; --ok-bg: #D1FAE5; --warn: #8A4F08; --warn-bg: #FEF3DC;
+    --danger: #B4342A; --danger-bg: #FBE9E7;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; padding-bottom: env(safe-area-inset-bottom); }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.55;
+    -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+  header { background: var(--brand); color: #fff; padding: calc(14px + env(safe-area-inset-top)) 16px 14px; }
+  header .inner { max-width: 1040px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 20px; line-height: 1.35; letter-spacing: -0.02em; }
+  header .sub { font-size: 14px; color: #CBD5E1; margin-top: 4px; line-height: 1.45; }
+  .badge-rate { background: var(--accent); color: #fff; font-size: 13px; font-weight: 800; padding: 7px 12px; border-radius: 6px; white-space: nowrap; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 12px; }
+
+  /* 예시 데이터 안내 배너 */
+  .sample-banner { background: var(--accent-bg); border: 2px solid var(--accent-line); border-left: 7px solid var(--accent); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .sample-banner .sb-title { display: block; font-size: 18px; font-weight: 800; color: var(--warn); line-height: 1.4; }
+  .sample-banner p { margin: 6px 0 12px; font-size: 15px; color: var(--text); }
+
+  .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .tab-btn { font-family: inherit; font-size: 15px; font-weight: 800; min-height: 52px; padding: 8px 4px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--text); cursor: pointer; line-height: 1.25; }
+  .tab-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 12px; overflow: hidden; min-width: 0; }
+  .card h2 { margin: 0 0 12px; font-size: 19px; line-height: 1.35; color: var(--brand); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .hint { font-size: 15px; color: var(--muted); margin: 8px 0 0; line-height: 1.55; }
+
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .grid2 > *, .grid3 > * { min-width: 0; }
+
+  label.field { display: block; font-size: 15px; font-weight: 700; color: var(--muted); min-width: 0; overflow: hidden; }
+  label.field > span { display: block; margin-bottom: 6px; line-height: 1.4; }
+
+  input[type="text"], input[type="number"], input[type="date"], input[type="time"], input[type="month"], select, input {
+    width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box;
+    -webkit-appearance: none; appearance: none; display: block;
+    font-family: inherit; font-size: 17px; line-height: 1.35; color: var(--text);
+    min-height: 50px; padding: 10px 12px; margin: 0;
+    border: 1px solid var(--line); border-radius: 8px; background-color: #FFF9E6;
+  }
+  input[type="date"], input[type="time"], input[type="month"] { text-align: left; }
+  input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; }
+  input[type="date"]::-webkit-datetime-edit, input[type="time"]::-webkit-datetime-edit { display: block; padding: 0; }
+  input::placeholder { color: #8A9BA1; }
+  select {
+    background-color: #fff; padding-right: 42px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%230F172A' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 13px center;
+  }
+  input:focus, select:focus { outline: 2px solid var(--brand-soft); outline-offset: 1px; border-color: var(--brand-soft); }
+  input.file-hidden { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; border: 0; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); }
+
+  /* 버튼 공통 — <button>과 파일 고르기 <label>이 완전히 같은 모양 */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; flex-direction: column; gap: 2px;
+    width: 100%; min-height: 50px; padding: 10px 14px; margin: 0; box-sizing: border-box;
+    font-family: inherit; font-size: 16px; font-weight: 800; line-height: 1.35; text-align: center;
+    border-radius: 8px; border: 1.5px solid var(--line); background: #fff; color: var(--text);
+    cursor: pointer; text-decoration: none; -webkit-appearance: none; appearance: none;
+  }
+  .btn .btn-main { display: block; }
+  .btn .btn-sub { display: block; font-size: 14px; font-weight: 600; color: var(--muted); line-height: 1.35; }
+  .btn-sec { border-color: var(--brand); color: var(--brand); }
+  .btn-sec .btn-sub { color: var(--brand-soft); }
+  .btn-ghost { border-color: var(--line); color: var(--text); }
+  .btn-danger { border-color: var(--danger); color: var(--danger); }
+  .btn-danger .btn-sub { color: var(--danger); opacity: .85; }
+  .btn-accent { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .btn-accent .btn-sub { color: #FFF4E6; }
+  .btn-primary { width: 100%; min-height: 56px; font-size: 18px; border: 0; background: var(--accent); color: #fff; margin-top: 12px; }
+  .btn.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .btn.armed .btn-sub { color: #FFE3DF; opacity: 1; }
+  .btn-sm { width: auto; min-height: 44px; padding: 8px 16px; font-size: 15px; flex-direction: row; }
+  .btn-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 10px; }
+
+  .result-hero { background: var(--brand); color: #fff; border-radius: 10px; padding: 16px; margin-top: 0; }
+  .result-hero .lbl { font-size: 14px; color: #CBD5E1; }
+  .result-hero .big { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; margin: 2px 0; }
+  .result-hero .sub { font-size: 14px; color: #D6DEE8; }
+  .pill { display: inline-block; font-size: 13px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); }
+  .pill.warn { background: var(--warn-bg); color: var(--warn); }
+  .pill.danger { background: var(--danger-bg); color: var(--danger); }
+  .pill.brand { background: var(--accent-bg); color: var(--warn); }
+  .rows { margin-top: 10px; }
+  .row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--line); font-size: 15px; }
+  .row:last-child { border-bottom: 0; }
+  .row .k { color: var(--muted); }
+  .row .v { font-weight: 800; text-align: right; }
+  .row.total .v { color: var(--brand); font-size: 17px; }
+  .list-item { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 10px; min-width: 0; overflow: hidden; }
+  .list-item .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .list-item .name { font-weight: 800; font-size: 17px; color: var(--brand); }
+  .list-item .meta { font-size: 15px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+  .list-item .nums { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 15px; }
+  .list-item .nums b { font-size: 16px; }
+  .list-item .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .bar-item { margin-bottom: 12px; }
+  .bar-top { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .bar-top .amt { color: var(--muted); font-weight: 700; text-align: right; }
+  .bar-track { background: #E2E8F0; height: 14px; border-radius: 999px; overflow: hidden; }
+  .bar-fill { background: var(--brand); height: 100%; border-radius: 999px; }
+  .bar-fill.amber { background: var(--accent); }
+  .note { font-size: 15px; color: var(--muted); background: var(--bg); border-radius: 8px; padding: 12px 14px; margin-top: 12px; line-height: 1.6; }
+  .tag { display: inline-block; font-size: 13px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--accent-bg); color: var(--warn); }
+  .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--brand-dark); color: #fff;
+    padding: 13px 18px; border-radius: 10px; font-size: 15px; line-height: 1.45; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 99; max-width: calc(100vw - 32px); width: max-content; text-align: center; }
+  .toast.show { opacity: 1; }
+  footer { max-width: 1040px; margin: 0 auto; padding: 6px 14px calc(28px + env(safe-area-inset-bottom)); font-size: 14px; color: var(--muted); line-height: 1.5; }
+
+  /* A4 급여명세서 */
+  .payslip-box { background: #fff; border: 2px solid var(--brand); max-width: 800px; margin: 0 auto; padding: 20px 22px; font-size: 14px; }
+  .payslip-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid var(--brand); padding-bottom: 10px; margin-bottom: 12px; gap: 10px; flex-wrap: wrap; }
+  .payslip-head h3 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { border: 1px solid var(--line); padding: 7px 8px; text-align: right; }
+  td.left, th.left { text-align: left; }
+  td.center, th.center { text-align: center; }
+  th { background: #F1F5F9; color: var(--brand); font-weight: 700; }
+  .payslip-meta th { width: 22%; text-align: left; }
+  .payslip-meta td { text-align: left; }
+  .payslip-sign { display: flex; justify-content: space-between; margin-top: 22px; font-size: 13px; gap: 16px; flex-wrap: wrap; }
+
+  @media (max-width: 640px) {
+    .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid2, .grid3 { grid-template-columns: minmax(0, 1fr); }
+    .wrap { padding: 10px; }
+    .result-hero .big { font-size: 28px; }
+    .payslip-box { padding: 14px 12px; font-size: 13px; }
+    table { font-size: 13px; }
+    th, td { padding: 6px 5px; }
+  }
+  @media (min-width: 720px) {
+    .btn-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media print {
+    header, .tabs, .no-print, .toast, .sample-banner { display: none !important; }
+    body { background: #fff; padding: 0; }
+    .wrap { padding: 0; max-width: none; }
+    .panel { display: none !important; }
+    #panel-payslip { display: block !important; }
+    .card { border: none; padding: 0; margin: 0; }
+    .payslip-box { border: 1.5px solid #000; max-width: none; padding: 16px 18px; }
+  }
+</style>
+</head>
+<body>
+<header class="no-print">
+  <div class="inner">
+    <div>
+      <h1>건설 일용직 노무비 정산기</h1>
+      <div class="sub" id="storeLine">현장 출역·공수·4대보험·퇴직공제·A4 지급명세서 · 폰에서 바로 여는 기록기</div>
+    </div>
+    <div class="badge-rate">2026/2027 요율 · 인터넷 없이 저장</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- 예시 데이터 체험 안내 배너 -->
+  <div class="sample-banner" id="sampleBanner" hidden>
+    <b class="sb-title">예시 데이터 체험 중입니다</b>
+    <p id="sampleBannerNote">지금 보이는 현장·근로자·출역 기록은 실제 기록이 아닌 예시입니다.</p>
+    <div class="btn-row" style="margin-top:0">
+      <button type="button" class="btn btn-accent" data-twostep="clearSample"
+        data-label="내 기록으로 비우기" data-armed-label="한 번 더 누르면 예시 데이터를 모두 비웁니다"
+        onclick="twoStep('clearSample', doClearSample)">
+        <span class="btn-main">내 기록으로 비우기</span>
+        <span class="btn-sub">예시 근로자·출역을 모두 지우고 빈 기록장으로 시작</span>
+      </button>
+      <button type="button" class="btn btn-ghost" data-cancel-for="clearSample" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button type="button" class="tab-btn active" data-tab="dashboard" onclick="showTab('dashboard')">① 대시보드</button>
+    <button type="button" class="tab-btn" data-tab="attendance" onclick="showTab('attendance')">② 출역·공수 입력</button>
+    <button type="button" class="tab-btn" data-tab="workers" onclick="showTab('workers')">③ 근로자 명부</button>
+    <button type="button" class="tab-btn" data-tab="payslip" onclick="showTab('payslip')">④ A4 급여명세서</button>
+    <button type="button" class="tab-btn" data-tab="settings" onclick="showTab('settings')">⑤ 설정·요율</button>
+  </div>
+
+  <!-- ① 대시보드 -->
+  <section class="panel active" id="panel-dashboard">
+    <div class="card">
+      <div class="result-hero" id="dashHero"></div>
+      <div class="rows" id="dashRows"></div>
+    </div>
+    <div class="card">
+      <h2><span>직종별 노무비 비중 (지급 총액 기준)</span><span class="tag" id="dashPeriodTag"></span></h2>
+      <div id="tradeChart"></div>
+    </div>
+    <div class="card">
+      <h2><span>근로자별 정산 요약</span><span class="pill brand" id="summaryCount">0명</span></h2>
+      <div id="summaryList"></div>
+    </div>
+    <div class="card">
+      <div class="note" style="margin-top:0">
+        <strong>기준일 안내:</strong> 2026.12.23 확인 기준 법령·고시 요율이 기본값으로 들어가 있습니다. 실제 공단 고지·신고 전에는 반드시 최신 고시와 세무·노무 담당자 확인을 거쳐 주세요. 입력한 내용은 외부로 전송되지 않고 이 기기 브라우저에만 저장됩니다.
+      </div>
+    </div>
+  </section>
+
+  <!-- ② 출역·공수 입력 -->
+  <section class="panel" id="panel-attendance">
+    <div class="card">
+      <h2>출역·공수 빠른 입력</h2>
+      <div class="grid2">
+        <label class="field"><span>작업일</span><input type="date" id="attDate" /></label>
+        <label class="field"><span>근로자 선택</span><select id="attWorker"></select></label>
+        <label class="field"><span>공수 (1 = 종일, 0.5 = 반나절)</span>
+          <select id="attGongsu">
+            <option value="0.5">0.5 공수 (반나절)</option>
+            <option value="1" selected>1.0 공수 (종일)</option>
+            <option value="1.5">1.5 공수 (야간·연장 포함)</option>
+            <option value="2">2.0 공수</option>
+          </select></label>
+        <label class="field"><span>연장시간 (시간) — 없으면 비워 두세요</span><input type="number" inputmode="decimal" step="0.5" id="attOT" placeholder="0" /></label>
+        <label class="field"><span>식대·교통비 (비과세, 원) — 없으면 비워 두세요</span><input type="number" inputmode="numeric" step="1000" id="attAllow" placeholder="0" /></label>
+        <label class="field"><span>현장명 (비우면 설정의 현장명)</span><input type="text" id="attSite" placeholder="예: A동 신축공사" /></label>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="addAttendance()">출역 기록 추가</button>
+      <p class="hint">연장수당은 시급(일당 ÷ 8시간)의 1.5배로 계산됩니다. 숫자 칸을 지워도 다시 값이 채워지지 않으니, 새 숫자를 넣고 다른 곳을 누르면 확정됩니다.</p>
+    </div>
+    <div class="card">
+      <h2><span>출역 기록 목록</span><span class="pill brand" id="attCountTag">0건</span></h2>
+      <div id="attList"></div>
+    </div>
+  </section>
+
+  <!-- ③ 근로자 명부 -->
+  <section class="panel" id="panel-workers">
+    <div class="card">
+      <h2>근로자 신규 등록</h2>
+      <div class="grid2">
+        <label class="field"><span>성명</span><input type="text" id="wkName" placeholder="예: 김철수" /></label>
+        <label class="field"><span>직종</span><input type="text" id="wkTrade" placeholder="예: 형틀목공, 철근공, 보통인부" /></label>
+        <label class="field"><span>일당 (원)</span><input type="number" inputmode="numeric" step="10000" id="wkWage" placeholder="예: 220000" /></label>
+        <label class="field"><span>지급 유형</span>
+          <select id="wkType">
+            <option value="daily">일용근로 (일용세 2.7%)</option>
+            <option value="biz33">사업소득 3.3% (팀장·프리랜서)</option>
+          </select></label>
+        <label class="field"><span>퇴직공제 대상</span>
+          <select id="wkRetire">
+            <option value="Y" selected>적용 (사업주 적립)</option>
+            <option value="N">제외</option>
+          </select></label>
+        <label class="field"><span>연락처 뒷4자리 (메모, 선택)</span><input type="text" id="wkPhone" maxlength="4" placeholder="0000" /></label>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="addWorker()">근로자 추가</button>
+      <p class="hint">예시 데이터 체험 중에 내 근로자를 처음 등록하면 예시 데이터는 자동으로 비워집니다.</p>
+    </div>
+    <div class="card">
+      <h2><span>등록 근로자 목록</span><span class="pill brand" id="workerCount">0명</span></h2>
+      <div id="workerList"></div>
+    </div>
+  </section>
+
+  <!-- ④ A4 급여명세서 -->
+  <section class="panel" id="panel-payslip">
+    <div class="card no-print">
+      <h2>개인별 A4 노무비 지급명세서</h2>
+      <div class="grid2">
+        <label class="field"><span>명세서를 볼 근로자</span><select id="payWorkerSelect" onchange="renderPayslip()"></select></label>
+        <div style="display:flex; align-items:flex-end;">
+          <button type="button" class="btn btn-primary" onclick="window.print()">A4 인쇄 / PDF로 저장</button>
+        </div>
+      </div>
+      <p class="hint">인쇄 버튼을 누르면 이 명세서 한 장만 A4 세로로 출력됩니다. 크롬·사파리 인쇄 창에서 대상 프린터를 'PDF로 저장'으로 고르면 파일로도 받을 수 있습니다.</p>
+    </div>
+    <div class="card">
+      <div class="payslip-box" id="payslipContent"></div>
+    </div>
+  </section>
+
+  <!-- ⑤ 설정·요율 -->
+  <section class="panel" id="panel-settings">
+    <div class="card">
+      <h2>
+        <span>현장 기본 정보 · 2026/2027 요율</span>
+      </h2>
+      <div class="btn-row" style="margin-top:0; margin-bottom:12px">
+        <button type="button" class="btn btn-ghost" onclick="applyPreset('2026')">
+          <span class="btn-main">2026년 요율 불러오기</span>
+          <span class="btn-sub">국민연금 4.75% · 장기요양 13.14%</span>
+        </button>
+        <button type="button" class="btn btn-sec" onclick="applyPreset('2027')">
+          <span class="btn-main">2027년 요율 불러오기</span>
+          <span class="btn-sub">국민연금 5.00% · 장기요양 13.90%</span>
+        </button>
+      </div>
+      <div class="note" style="margin-top:0; margin-bottom:12px">
+        <strong>2027년 확정·예정 구분 (2026.12.23 확인):</strong>
+        국민연금 근로자 <strong>5.0% 확정</strong> · 건강보험 근로자 <strong>3.595% 동결 확정</strong> · 장기요양(건보료 대비) <strong>13.90% 의결(시행령 개정 확인)</strong> · 고용보험 실업급여 <strong>현행 0.9% 유지</strong>(2027년 1.0% 입법예고안 공포 시 아래 숫자만 수정).
+        퇴직공제부금 일액은 <strong>2026.4.1 이후 입찰공고 공사 8,700원</strong>(이전 공사 6,500원)입니다.
+      </div>
+      <div class="grid2">
+        <label class="field"><span>현장명</span><input type="text" id="setSite" onchange="saveSettings()" onblur="saveSettings()" /></label>
+        <label class="field"><span>정산 귀속월</span><input type="month" id="setMonth" onchange="saveSettings()" /></label>
+        <label class="field"><span>적용 기준연도 표시</span><input type="text" id="setYearLabel" onchange="saveSettings()" onblur="saveSettings()" /></label>
+        <label class="field"><span>일용 비과세 한도 (원/일)</span><input type="number" inputmode="numeric" id="setDailyExempt" onchange="saveSettings()" onblur="saveSettings()" /></label>
+        <label class="field"><span>일용 소득세율 (%)</span><input type="number" inputmode="decimal" step="0.1" id="setDailyTax" onchange="saveSettings()" onblur="saveSettings()" /></label>
+        <label class="field"><span>국민연금 근로자 (%)</span><input type="number" inputmode="decimal" step="0.01" id="setNPS" onchange="saveSettings()" onblur="saveSettings()" /></label>
+        <label class="field"><span>건강보험 근로자 (%)</span><input type="number" inputmode="decimal" step="0.001" id="setNHI" onchange="saveSettings()" onblur="saveSettings()" /></label>
+        <label class="field"><span>장기요양 (건보 대비 %)</span><input type="number" inputmode="decimal" step="0.01" id="setLTC" onchange="saveSettings()" onblur="saveSettings()" /></label>
+        <label class="field"><span>고용보험 근로자 (%)</span><input type="number" inputmode="decimal" step="0.01" id="setEI" onchange="saveSettings()" onblur="saveSettings()" /></label>
+        <label class="field"><span>퇴직공제 일액 (원/일)</span>
+          <select id="setRetire" onchange="saveSettings()">
+            <option value="8700">8,700원 (2026.4.1 이후 입찰공고)</option>
+            <option value="6500">6,500원 (2020.5.27~2026.3.31)</option>
+          </select></label>
+        <label class="field"><span>사업주 관리 서명란</span><input type="text" id="setCompany" onchange="saveSettings()" onblur="saveSettings()" /></label>
+      </div>
+      <p class="hint">숫자 칸을 지우고 다른 곳을 누르면 이전 값으로 돌아옵니다. 새 숫자를 넣고 입력을 끝내면 바로 저장·재계산됩니다. 국민연금 기준소득월액(41만~659만 원, 1,000원 미만 절사), 각 공제 항목 10원 미만 절사, 일용근로소득세 1,000원 미만 소액부징수 0원 규칙이 자동 적용됩니다.</p>
+    </div>
+
+    <div class="card">
+      <h2>백업 · 새해·새 현장 시작</h2>
+      <div class="btn-row" style="margin-top:0">
+        <button type="button" class="btn btn-sec" onclick="exportCSV()">
+          <span class="btn-main">정산표 내보내기</span>
+          <span class="btn-sub">엑셀에서 바로 열리는 표 파일(CSV)</span>
+        </button>
+        <button type="button" class="btn btn-sec" onclick="backupJSON()">
+          <span class="btn-main">내 기록 백업 저장</span>
+          <span class="btn-sub">백업 파일(JSON) 하나로 내려받기</span>
+        </button>
+        <label class="btn btn-sec" role="button" tabindex="0">
+          <span class="btn-main">백업 불러오기</span>
+          <span class="btn-sub">이전에 받아 둔 백업 파일(JSON) 고르기</span>
+          <input type="file" id="restoreFile" class="file-hidden" accept=".json,application/json" onchange="restoreJSON(event)" />
+        </label>
+        <button type="button" class="btn btn-ghost" data-twostep="loadSample"
+          data-label="예시 데이터 다시 넣기" data-armed-label="한 번 더 누르면 예시 데이터로 바뀝니다"
+          onclick="twoStep('loadSample', doLoadSample)">
+          <span class="btn-main">예시 데이터 다시 넣기</span>
+          <span class="btn-sub">가상 현장·근로자 4명·출역으로 되돌리기 (지금 기록은 사라짐)</span>
+        </button>
+        <button type="button" class="btn btn-ghost" data-cancel-for="loadSample" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+        <button type="button" class="btn btn-ghost" data-twostep="resetPeriod"
+          data-label="새해·새 현장 시작" data-armed-label="한 번 더 누르면 출역 내역만 비웁니다"
+          onclick="twoStep('resetPeriod', doResetPeriod)">
+          <span class="btn-main">새해·새 현장 시작</span>
+          <span class="btn-sub">설정·근로자 명부는 그대로, 출역 내역만 비우기</span>
+        </button>
+        <button type="button" class="btn btn-ghost" data-cancel-for="resetPeriod" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+        <button type="button" class="btn btn-danger" data-twostep="resetAll"
+          data-label="전체 초기화" data-armed-label="한 번 더 누르면 전부 지워집니다"
+          onclick="twoStep('resetAll', doResetAll)">
+          <span class="btn-main">전체 초기화</span>
+          <span class="btn-sub">근로자·설정·출역 모두 지우고 예시 상태로 돌아가기</span>
+        </button>
+        <button type="button" class="btn btn-danger" data-cancel-for="resetAll" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+      </div>
+      <div class="note">
+        기록은 인터넷 서버가 아니라 <b>이 기기의 브라우저 저장 공간(localStorage)</b>에만 저장됩니다. 폰을 바꾸기 전에는 꼭 [내 기록 백업 저장]으로 백업 파일을 받아 두세요.
+        백업 파일을 옮길 때는 카카오톡에서 바로 누르지 말고 폰에 저장한 뒤, 이 화면의 [백업 불러오기]로 골라 주세요.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>참고 기준 · 지원 범위</h2>
+      <div class="note" style="margin-top:0">
+        이 기록기는 현장 출역·노무비 정리를 돕는 참고 도구이며 세무·법률 자문이나 신고 대행이 아닙니다. 실제 공단 고지·신고 전에는 최신 고시와 세무·노무 담당자 확인을 거쳐 주세요.
+        개정판 안내: 구매 후 1년 이내 법정 요율·제도 변경으로 개정판이 나오는 경우 1회 무료
+        업데이트(요청 시 크몽 메시지로 발송 / 개인 맞춤 수정·신규 기능 추가 제외). 발송 후 7일(구매 확정 전) 이내 오류 수정을 지원합니다.
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  SmartSheet616 · 건설 일용직 노무비 정산기 · 인터넷 없이 작동하며 기록은 내 기기에만 저장됩니다.
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const STORE_KEY = 'sitepayroll_2027_v1';
+
+const DEFAULT_DATA = {
+  settings: {
+    site: "샘플 현장 A동 리모델링",
+    month: "2026-12",
+    yearLabel: "2027년 기준(고용 0.9% 현행)",
+    dailyExempt: 150000,
+    dailyTaxPct: 2.7,
+    npsPct: 5.0,
+    nhiPct: 3.595,
+    ltcPct: 13.90,
+    eiPct: 0.9,
+    retirePerDay: 8700,
+    company: "샘플건설(주) 현장관리소"
+  },
+  workers: [
+    { id: "w1", name: "김도현", trade: "형틀목공", wage: 250000, type: "daily", retire: "Y", phone: "0001" },
+    { id: "w2", name: "박성진", trade: "철근공", wage: 240000, type: "daily", retire: "Y", phone: "0002" },
+    { id: "w3", name: "이민재", trade: "조공/보통인부", wage: 170000, type: "daily", retire: "Y", phone: "0003" },
+    { id: "w4", name: "최영수", trade: "설비반장", wage: 280000, type: "biz33", retire: "N", phone: "0004" }
+  ],
+  attendance: [
+    { id: "a1", date: "2026-12-01", workerId: "w1", gongsu: 1, ot: 0, allow: 10000, site: "A동" },
+    { id: "a2", date: "2026-12-02", workerId: "w1", gongsu: 1, ot: 2, allow: 10000, site: "A동" },
+    { id: "a3", date: "2026-12-03", workerId: "w1", gongsu: 1, ot: 0, allow: 10000, site: "A동" },
+    { id: "a4", date: "2026-12-04", workerId: "w1", gongsu: 1, ot: 0, allow: 10000, site: "A동" },
+    { id: "a5", date: "2026-12-05", workerId: "w1", gongsu: 1, ot: 0, allow: 10000, site: "A동" },
+    { id: "a6", date: "2026-12-07", workerId: "w1", gongsu: 1, ot: 0, allow: 10000, site: "A동" },
+    { id: "a7", date: "2026-12-08", workerId: "w1", gongsu: 1, ot: 0, allow: 10000, site: "A동" },
+    { id: "a8", date: "2026-12-09", workerId: "w1", gongsu: 1, ot: 0, allow: 10000, site: "A동" },
+    { id: "a9", date: "2026-12-10", workerId: "w1", gongsu: 1, ot: 0, allow: 10000, site: "A동" },
+    { id: "a10", date: "2026-12-01", workerId: "w2", gongsu: 1, ot: 0, allow: 10000, site: "A동" },
+    { id: "a11", date: "2026-12-02", workerId: "w2", gongsu: 1, ot: 0, allow: 10000, site: "A동" },
+    { id: "a12", date: "2026-12-03", workerId: "w2", gongsu: 1, ot: 0, allow: 10000, site: "A동" },
+    { id: "a13", date: "2026-12-04", workerId: "w2", gongsu: 0.5, ot: 0, allow: 5000, site: "A동" },
+    { id: "a14", date: "2026-12-05", workerId: "w2", gongsu: 1, ot: 0, allow: 10000, site: "A동" },
+    { id: "a15", date: "2026-12-01", workerId: "w3", gongsu: 1, ot: 0, allow: 8000, site: "A동" },
+    { id: "a16", date: "2026-12-02", workerId: "w3", gongsu: 1, ot: 0, allow: 8000, site: "A동" },
+    { id: "a17", date: "2026-12-03", workerId: "w3", gongsu: 1, ot: 1, allow: 8000, site: "A동" },
+    { id: "a18", date: "2026-12-04", workerId: "w4", gongsu: 1, ot: 0, allow: 0, site: "A동" },
+    { id: "a19", date: "2026-12-05", workerId: "w4", gongsu: 1, ot: 0, allow: 0, site: "A동" },
+    { id: "a20", date: "2026-12-07", workerId: "w4", gongsu: 1, ot: 0, allow: 0, site: "A동" }
+  ]
+};
+
+let state = null;
+let armedKey = null;
+let toastTimer = null;
+
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function sampleState() { const s = clone(DEFAULT_DATA); s.isSample = true; return s; }
+function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function blankState() {
+  const ym = todayStr().slice(0, 7);
+  return {
+    isSample: false,
+    settings: {
+      site: "", month: ym, yearLabel: "2027년 기준(고용 0.9% 현행)",
+      dailyExempt: 150000, dailyTaxPct: 2.7, npsPct: 5.0, nhiPct: 3.595, ltcPct: 13.90, eiPct: 0.9,
+      retirePerDay: 8700, company: ""
+    },
+    workers: [], attendance: []
+  };
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s && s.settings && Array.isArray(s.workers) && Array.isArray(s.attendance)) {
+        if (typeof s.isSample !== 'boolean') s.isSample = false;
+        state = s; return;
+      }
+    }
+  } catch (e) {}
+  state = sampleState();
+}
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  if (toastTimer && typeof clearTimeout === 'function') { try { clearTimeout(toastTimer); } catch (e) {} }
+  toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+}
+function won(n) { return Math.round(n || 0).toLocaleString("ko-KR") + "원"; }
+function floor10(n) { return Math.floor(Math.max(0, n) / 10) * 10; }
+function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+function numOrNull(id) {
+  const el = document.getElementById(id);
+  const raw = String(el.value === null || el.value === undefined ? '' : el.value).trim().replace(/,/g, '');
+  if (raw === '') return null;
+  const v = parseFloat(raw);
+  return isFinite(v) ? v : null;
+}
+/* 숫자 설정 칸: 입력 중에는 건드리지 않고, onchange/onblur 시점에만 숫자로 확정·저장 */
+function readNumField(id, fallback) {
+  const el = document.getElementById(id);
+  const raw = String(el.value === null || el.value === undefined ? '' : el.value).trim().replace(/,/g, '');
+  if (raw === '') { el.value = fallback; return fallback; }
+  const v = parseFloat(raw);
+  if (!isFinite(v) || v < 0) { el.value = fallback; return fallback; }
+  if (raw !== String(v)) el.value = v;
+  return v;
+}
+
+function calcWorkerSummary(w) {
+  const s = state.settings;
+  const rows = state.attendance.filter(function (a) { return a.workerId === w.id && String(a.date || '').indexOf(String(s.month || '')) === 0; });
+  const days = new Set(rows.map(function (r) { return r.date; })).size;
+  let totalGongsu = 0, basePay = 0, otPay = 0, allowPay = 0, rawDailyTaxSum = 0;
+
+  rows.forEach(function (r) {
+    const g = Number(r.gongsu) || 0;
+    const ot = Number(r.ot) || 0;
+    const al = Number(r.allow) || 0;
+    const b = Math.round(w.wage * g);
+    const o = Math.round((w.wage / 8) * 1.5 * ot);
+    totalGongsu += g;
+    basePay += b;
+    otPay += o;
+    allowPay += al;
+    const taxableDay = b + o;
+    if (w.type === "daily") {
+      const over = Math.max(0, taxableDay - s.dailyExempt * Math.max(1, Math.min(1, g)));
+      rawDailyTaxSum += Math.max(0, over * (s.dailyTaxPct / 100));
+    }
+  });
+
+  const taxableTotal = basePay + otPay;
+  const grossPay = taxableTotal + allowPay;
+  let incTax = 0, locTax = 0, nps = 0, nhi = 0, ltc = 0, ei = 0;
+
+  if (w.type === "biz33") {
+    incTax = floor10(grossPay * 0.03);
+    locTax = floor10(incTax * 0.1);
+  } else {
+    incTax = rawDailyTaxSum < 1000 ? 0 : floor10(rawDailyTaxSum);
+    locTax = floor10(incTax * 0.1);
+    if (taxableTotal > 0) {
+      ei = floor10(taxableTotal * (s.eiPct / 100));
+      if (days >= 8) {
+        const baseNps = Math.min(6590000, Math.max(410000, Math.floor(taxableTotal / 1000) * 1000));
+        nps = floor10(baseNps * (s.npsPct / 100));
+        nhi = floor10(taxableTotal * (s.nhiPct / 100));
+        ltc = floor10(nhi * (s.ltcPct / 100));
+      }
+    }
+  }
+
+  const insTotal = nps + nhi + ltc + ei;
+  const dedTotal = incTax + locTax + insTotal;
+  const netPay = grossPay - dedTotal;
+  const retireAcc = w.retire === "Y" ? Math.round(totalGongsu * s.retirePerDay) : 0;
+  return { w: w, rows: rows, days: days, totalGongsu: totalGongsu, basePay: basePay, otPay: otPay, allowPay: allowPay, grossPay: grossPay, incTax: incTax, locTax: locTax, nps: nps, nhi: nhi, ltc: ltc, ei: ei, insTotal: insTotal, dedTotal: dedTotal, netPay: netPay, retireAcc: retireAcc };
+}
+
+/* ── 탭 ── */
+function showTab(name) {
+  if (armedKey) { armedKey = null; }
+  const panels = document.querySelectorAll('.panel');
+  for (let i = 0; i < panels.length; i++) panels[i].classList.toggle('active', panels[i].id === 'panel-' + name);
+  const btns = document.querySelectorAll('.tab-btn');
+  for (let i = 0; i < btns.length; i++) btns[i].classList.toggle('active', btns[i].getAttribute('data-tab') === name);
+  renderAll();
+}
+
+/* ── 2단계 확인(인라인) · 토스트 · 예시 배너 ── */
+function twoStep(key, fn) {
+  if (armedKey !== key) {
+    armedKey = key;
+    renderAttendance();
+    renderWorkers();
+    renderDashboard();
+    refreshStaticUI();
+    toast('한 번 더 누르면 실행됩니다. [취소]를 누르면 그만둡니다');
+    return;
+  }
+  armedKey = null;
+  refreshStaticUI();
+  fn();
+}
+function cancelArmed() {
+  if (!armedKey) return;
+  armedKey = null;
+  renderAttendance();
+  renderWorkers();
+  refreshStaticUI();
+  toast('취소했습니다');
+}
+function refreshStaticUI() {
+  const btns = document.querySelectorAll('[data-twostep]');
+  for (let i = 0; i < btns.length; i++) {
+    const b = btns[i];
+    const key = b.getAttribute('data-twostep');
+    const on = armedKey === key;
+    b.classList.toggle('armed', on);
+    const main = (typeof b.querySelector === 'function') ? b.querySelector('.btn-main') : null;
+    if (main) main.textContent = on ? b.getAttribute('data-armed-label') : b.getAttribute('data-label');
+  }
+  const cancels = document.querySelectorAll('[data-cancel-for]');
+  for (let i = 0; i < cancels.length; i++) {
+    cancels[i].hidden = armedKey !== cancels[i].getAttribute('data-cancel-for');
+  }
+  renderSampleBannerNote();
+}
+function renderSampleBannerNote() {
+  const note = document.getElementById('sampleBannerNote');
+  if (!note || !state || !state.isSample) return;
+  const w = state.workers.length, a = state.attendance.length;
+  if (armedKey === 'clearSample') {
+    note.textContent = '정말 비울까요? 예시 근로자 ' + w + '명과 출역 ' + a + '건이 모두 지워지고 빈 기록장이 됩니다. [취소 — 그만두기]를 누르면 그대로 남습니다.';
+  } else {
+    note.textContent = '지금 보이는 현장 "' + (state.settings.site || '예시 현장') + '", 근로자 ' + w + '명, 출역 ' + a + '건은 실제 기록이 아닌 예시입니다. 근로자를 새로 등록하거나 [내 기록으로 비우기]를 누르면 예시가 사라지고 내 기록만 남습니다.';
+  }
+}
+function renderSampleBanner() {
+  const b = document.getElementById('sampleBanner');
+  if (!b) return;
+  const on = !!(state && state.isSample);
+  b.hidden = !on;
+  if (on) renderSampleBannerNote();
+}
+
+/* ── ① 대시보드 ── */
+function renderDashboard() {
+  const s = state.settings;
+  const summaries = state.workers.map(calcWorkerSummary);
+  const totGross = summaries.reduce(function (a, b) { return a + b.grossPay; }, 0);
+  const totDed = summaries.reduce(function (a, b) { return a + b.dedTotal; }, 0);
+  const totNet = summaries.reduce(function (a, b) { return a + b.netPay; }, 0);
+  const totGongsu = summaries.reduce(function (a, b) { return a + b.totalGongsu; }, 0);
+  const totRetire = summaries.reduce(function (a, b) { return a + b.retireAcc; }, 0);
+
+  const hero = document.getElementById('dashHero');
+  if (hero) hero.innerHTML = '<div class="lbl">실 지급 총액 (' + esc(s.month) + ' 기준)</div>' +
+    '<div class="big">' + won(totNet) + '</div>' +
+    '<div class="sub">지급 총액 ' + won(totGross) + ' · 공제 합계 ' + won(totDed) + ' · 근로자 ' + state.workers.length + '명</div>';
+
+  const rows = document.getElementById('dashRows');
+  if (rows) rows.innerHTML =
+    '<div class="row"><span class="k">총 출역 공수</span><span class="v">' + totGongsu.toFixed(1) + ' 공수</span></div>' +
+    '<div class="row"><span class="k">지급 총액 (기본+연장+비과세)</span><span class="v">' + won(totGross) + '</span></div>' +
+    '<div class="row"><span class="k">근로자 공제 합계 (세금+4대보험)</span><span class="v">' + won(totDed) + '</span></div>' +
+    '<div class="row"><span class="k">사업주 퇴직공제 적립</span><span class="v">' + won(totRetire) + '</span></div>';
+
+  const pt = document.getElementById('dashPeriodTag');
+  if (pt) pt.textContent = s.month + ' · ' + (s.yearLabel || '');
+
+  const byTrade = {};
+  summaries.forEach(function (r) { byTrade[r.w.trade] = (byTrade[r.w.trade] || 0) + r.grossPay; });
+  const entries = Object.keys(byTrade).map(function (k) { return [k, byTrade[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+  const maxTrade = entries.length ? entries[0][1] : 1;
+  const chart = document.getElementById('tradeChart');
+  if (chart) {
+    if (!entries.length) chart.innerHTML = '<p class="hint">출역 데이터가 없습니다.</p>';
+    else {
+      let html = '';
+      for (let i = 0; i < entries.length; i++) {
+        const k = entries[i][0], v = entries[i][1];
+        const w = Math.max(4, Math.round(v / maxTrade * 100));
+        html += '<div class="bar-item"><div class="bar-top"><span>' + esc(k) + '</span><span class="amt">' + won(v) + '</span></div>' +
+          '<div class="bar-track"><div class="bar-fill' + (i === 0 ? ' amber' : '') + '" style="width:' + w + '%"></div></div></div>';
+      }
+      chart.innerHTML = html;
+    }
+  }
+
+  const count = document.getElementById('summaryCount');
+  if (count) count.textContent = state.workers.length + '명';
+  const list = document.getElementById('summaryList');
+  if (list) {
+    if (!summaries.length) {
+      list.innerHTML = '<p class="hint">등록된 근로자가 없습니다. [③ 근로자 명부]에서 근로자를 등록하세요.</p>';
+    } else {
+      let html = '';
+      for (let i = 0; i < summaries.length; i++) {
+        const r = summaries[i];
+        const typePill = r.w.type === 'biz33' ? '<span class="pill brand">사업소득 3.3%</span>' : '<span class="pill ok">일용근로</span>';
+        const fourTag = (r.days >= 8 && r.w.type === 'daily') ? ' · 8일 이상 4대보험 적용' : '';
+        html += '<div class="list-item">' +
+          '<div class="top"><span class="name">' + esc(r.w.name) + ' · ' + esc(r.w.trade) + '</span>' + typePill + '</div>' +
+          '<div class="meta">출역 ' + r.days + '일 · 총 공수 ' + r.totalGongsu.toFixed(1) + ' · 일당 ' + won(r.w.wage) + fourTag + '</div>' +
+          '<div class="rows">' +
+          '<div class="row"><span class="k">지급 총액</span><span class="v">' + won(r.grossPay) + '</span></div>' +
+          '<div class="row"><span class="k">소득세 + 지방소득세</span><span class="v">' + won(r.incTax + r.locTax) + '</span></div>' +
+          '<div class="row"><span class="k">4대보험 (근로자)</span><span class="v">' + won(r.insTotal) + '</span></div>' +
+          '<div class="row total"><span class="k">실 지급액</span><span class="v">' + won(r.netPay) + '</span></div>' +
+          '<div class="row"><span class="k">사업주 퇴직공제 적립</span><span class="v">' + won(r.retireAcc) + '</span></div>' +
+          '</div>' +
+          '<div class="acts"><button type="button" class="btn btn-sm btn-sec" data-id="' + esc(r.w.id) + '" onclick="openPayslip(this.getAttribute(\'data-id\'))">A4 명세서 보기</button></div>' +
+          '</div>';
+      }
+      list.innerHTML = html;
+    }
+  }
+}
+
+/* ── ② 출역·공수 입력 ── */
+function workerOptionsHtml() {
+  return state.workers.map(function (w) { return '<option value="' + esc(w.id) + '">' + esc(w.name) + ' (' + esc(w.trade) + ')</option>'; }).join('');
+}
+function fillWorkerSelects() {
+  const att = document.getElementById('attWorker');
+  const prevAtt = att.value;
+  att.innerHTML = workerOptionsHtml();
+  if (prevAtt && state.workers.some(function (w) { return w.id === prevAtt; })) att.value = prevAtt;
+  const pay = document.getElementById('payWorkerSelect');
+  const prevPay = pay.value;
+  pay.innerHTML = workerOptionsHtml();
+  if (prevPay && state.workers.some(function (w) { return w.id === prevPay; })) pay.value = prevPay;
+}
+function addAttendance() {
+  if (!state.workers.length) { toast('근로자를 먼저 등록해 주세요 ([③ 근로자 명부])'); return; }
+  const date = document.getElementById('attDate').value;
+  const workerId = document.getElementById('attWorker').value;
+  if (!date) { toast('작업일을 골라 주세요'); return; }
+  if (!workerId) { toast('근로자를 골라 주세요'); return; }
+  const otRaw = numOrNull('attOT');
+  const allowRaw = numOrNull('attAllow');
+  const ot = otRaw === null ? 0 : otRaw;
+  const allow = allowRaw === null ? 0 : allowRaw;
+  if (ot < 0 || allow < 0) { toast('연장시간·식대는 0 이상의 숫자로 넣어 주세요'); return; }
+  const nextId = 'a' + Date.now();
+  state.attendance.unshift({
+    id: nextId,
+    date: date,
+    workerId: workerId,
+    gongsu: Number(document.getElementById('attGongsu').value) || 1,
+    ot: ot,
+    allow: allow,
+    site: (document.getElementById('attSite').value || '').trim() || state.settings.site || ''
+  });
+  save();
+  renderAll();
+  toast('출역 기록을 추가했습니다 (' + date + ')');
+}
+function delAtt(id) {
+  const key = 'att:' + id;
+  if (armedKey !== key) { armedKey = key; renderAttendance(); refreshStaticUI(); toast('한 번 더 누르면 삭제됩니다'); return; }
+  armedKey = null;
+  state.attendance = state.attendance.filter(function (a) { return a.id !== id; });
+  save();
+  renderAll();
+  refreshStaticUI();
+  toast('출역 기록을 삭제했습니다');
+}
+function renderAttendance() {
+  const s = state.settings;
+  const countTag = document.getElementById('attCountTag');
+  if (countTag) countTag.textContent = state.attendance.length + '건';
+  const box = document.getElementById('attList');
+  if (!box) return;
+  if (!state.attendance.length) { box.innerHTML = '<p class="hint">아직 출역 기록이 없습니다. 위에서 첫 출역을 기록해 보세요.</p>'; return; }
+  const list = state.attendance.slice().sort(function (a, b) {
+    return (a.date < b.date ? 1 : (a.date > b.date ? -1 : (String(b.id) < String(a.id) ? -1 : 1)));
+  });
+  let html = '';
+  for (let i = 0; i < list.length; i++) {
+    const a = list[i];
+    const w = state.workers.find(function (x) { return x.id === a.workerId; }) || { name: '(삭제된 근로자)', trade: '-', wage: 0, type: 'daily' };
+    const g = Number(a.gongsu) || 0;
+    const ot = Number(a.ot) || 0;
+    const pay = Math.round((w.wage || 0) * g + ((w.wage || 0) / 8) * 1.5 * ot);
+    const estTax = w.type === 'daily' ? Math.round(Math.max(0, pay - s.dailyExempt) * (s.dailyTaxPct / 100)) : Math.round(pay * 0.03);
+    const armed = armedKey === 'att:' + a.id;
+    html += '<div class="list-item">' +
+      '<div class="top"><span class="name">' + esc(w.name) + ' · ' + esc(w.trade) + '</span><span class="pill brand">' + g.toFixed(1) + ' 공수</span></div>' +
+      '<div class="meta">' + esc(a.date) + (a.site ? ' · ' + esc(a.site) : '') + (ot ? ' · 연장 ' + ot + '시간' : '') + (a.allow ? ' · 식대·교통 ' + won(a.allow) : '') + '</div>' +
+      '<div class="nums"><span>기본+연장 <b>' + won(pay) + '</b></span><span>일용세(참고) <b>' + won(estTax) + '</b></span></div>' +
+      '<div class="acts">' +
+      '<button type="button" class="btn btn-sm btn-danger' + (armed ? ' armed' : '') + '" data-id="' + esc(a.id) + '" onclick="delAtt(this.getAttribute(\'data-id\'))">' + (armed ? '한 번 더 누르면 삭제' : '삭제') + '</button>' +
+      (armed ? '<button type="button" class="btn btn-sm btn-ghost" onclick="cancelArmed()">취소</button>' : '') +
+      '</div></div>';
+  }
+  box.innerHTML = html;
+}
+
+/* ── ③ 근로자 명부 ── */
+function addWorker() {
+  const name = (document.getElementById('wkName').value || '').trim();
+  if (!name) { toast('성명을 입력해 주세요'); return; }
+  const wageRaw = numOrNull('wkWage');
+  if (wageRaw === null || !(wageRaw > 0)) { toast('일당(원)을 입력해 주세요'); return; }
+  let wasSample = false;
+  if (state.isSample) {
+    wasSample = true;
+    state = blankState();
+    armedKey = null;
+  }
+  const nextId = 'w' + Date.now();
+  const phone = (document.getElementById('wkPhone').value || '').trim();
+  state.workers.push({
+    id: nextId,
+    name: name,
+    trade: (document.getElementById('wkTrade').value || '').trim() || '보통인부',
+    wage: wageRaw,
+    type: document.getElementById('wkType').value,
+    retire: document.getElementById('wkRetire').value,
+    phone: phone || '-'
+  });
+  state.isSample = false;
+  save();
+  document.getElementById('wkName').value = '';
+  document.getElementById('wkTrade').value = '';
+  document.getElementById('wkWage').value = '';
+  document.getElementById('wkPhone').value = '';
+  renderAll();
+  toast(wasSample ? '예시 데이터를 비우고 내 첫 근로자를 등록했습니다' : '근로자를 등록했습니다');
+}
+function delWorker(id) {
+  const key = 'w:' + id;
+  if (armedKey !== key) { armedKey = key; renderWorkers(); refreshStaticUI(); toast('한 번 더 누르면 이 근로자와 출역 기록이 모두 삭제됩니다'); return; }
+  armedKey = null;
+  state.workers = state.workers.filter(function (w) { return w.id !== id; });
+  state.attendance = state.attendance.filter(function (a) { return a.workerId !== id; });
+  save();
+  renderAll();
+  refreshStaticUI();
+  toast('근로자와 출역 기록을 삭제했습니다');
+}
+function renderWorkers() {
+  const count = document.getElementById('workerCount');
+  if (count) count.textContent = state.workers.length + '명';
+  const box = document.getElementById('workerList');
+  if (!box) return;
+  if (!state.workers.length) { box.innerHTML = '<p class="hint">등록된 근로자가 없습니다. 위에서 근로자를 등록하세요.</p>'; return; }
+  let html = '';
+  for (let i = 0; i < state.workers.length; i++) {
+    const w = state.workers[i];
+    const armed = armedKey === 'w:' + w.id;
+    html += '<div class="list-item">' +
+      '<div class="top"><span class="name">' + esc(w.name) + ' · ' + esc(w.trade) + '</span>' +
+      (w.type === 'biz33' ? '<span class="pill brand">사업소득 3.3%</span>' : '<span class="pill ok">일용근로</span>') + '</div>' +
+      '<div class="meta">일당 ' + won(w.wage) + ' · 퇴직공제 ' + (w.retire === 'Y' ? '적용(사업주 적립)' : '제외') + ' · 연락처 끝4자리 ' + esc(w.phone || '-') + '</div>' +
+      '<div class="acts">' +
+      '<button type="button" class="btn btn-sm btn-danger' + (armed ? ' armed' : '') + '" data-id="' + esc(w.id) + '" onclick="delWorker(this.getAttribute(\'data-id\'))">' + (armed ? '한 번 더 누르면 근로자·출역 모두 삭제' : '근로자 삭제') + '</button>' +
+      (armed ? '<button type="button" class="btn btn-sm btn-ghost" onclick="cancelArmed()">취소</button>' : '') +
+      '</div></div>';
+  }
+  box.innerHTML = html;
+}
+
+/* ── ④ A4 급여명세서 ── */
+function openPayslip(workerId) {
+  showTab('payslip');
+  const sel = document.getElementById('payWorkerSelect');
+  if (workerId && state.workers.some(function (w) { return w.id === workerId; })) sel.value = workerId;
+  renderPayslip();
+}
+function renderPayslip() {
+  const sel = document.getElementById('payWorkerSelect');
+  const id = (sel && sel.value) || (state.workers[0] && state.workers[0].id);
+  const w = state.workers.find(function (x) { return x.id === id; });
+  const el = document.getElementById('payslipContent');
+  if (!el) return;
+  if (!w) { el.innerHTML = '<p class="hint">등록된 근로자가 없습니다. [③ 근로자 명부]에서 근로자를 먼저 등록하세요.</p>'; return; }
+  const r = calcWorkerSummary(w);
+  const s = state.settings;
+  el.innerHTML =
+    '<div class="payslip-head">' +
+      '<div><h3>노무비 지급명세서</h3>' +
+      '<div style="font-size:13px;color:#475569;margin-top:4px;">귀속월: ' + esc(s.month) + ' · 현장: ' + esc(s.site) + '</div></div>' +
+      '<div style="text-align:right;font-size:13px;color:#475569;">' +
+        '<div><strong>' + esc(s.company) + '</strong></div><div>적용기준: ' + esc(s.yearLabel) + '</div></div>' +
+    '</div>' +
+    '<table class="payslip-meta">' +
+      '<tr><th>성명</th><td><strong>' + esc(w.name) + '</strong></td><th>직종</th><td>' + esc(w.trade) + '</td></tr>' +
+      '<tr><th>지급유형</th><td>' + (w.type === 'biz33' ? '사업소득(3.3%)' : '일용근로(2.7%)') + '</td><th>출역일 / 총공수</th><td>' + r.days + '일 / ' + r.totalGongsu.toFixed(1) + ' 공수</td></tr>' +
+      '<tr><th>적용 일당</th><td>' + won(w.wage) + '</td><th>연락처(끝4자리)</th><td>' + esc(w.phone) + '</td></tr>' +
+    '</table>' +
+    '<table style="margin-top:10px">' +
+      '<thead><tr><th class="left" colspan="2">지급 내역</th><th class="left" colspan="2">공제 내역</th></tr></thead>' +
+      '<tbody>' +
+        '<tr><td class="left">기본 노무비</td><td>' + won(r.basePay) + '</td><td class="left">' + (w.type === 'biz33' ? '사업소득세(3%)' : '일용근로소득세') + '</td><td>' + won(r.incTax) + '</td></tr>' +
+        '<tr><td class="left">연장 수당(1.5배)</td><td>' + won(r.otPay) + '</td><td class="left">지방소득세(10%)</td><td>' + won(r.locTax) + '</td></tr>' +
+        '<tr><td class="left">식대·교통비(비과세)</td><td>' + won(r.allowPay) + '</td><td class="left">국민연금(' + s.npsPct + '%)</td><td>' + won(r.nps) + '</td></tr>' +
+        '<tr><td class="left"></td><td></td><td class="left">건강보험(' + s.nhiPct + '%)</td><td>' + won(r.nhi) + '</td></tr>' +
+        '<tr><td class="left"></td><td></td><td class="left">장기요양(' + s.ltcPct + '%)</td><td>' + won(r.ltc) + '</td></tr>' +
+        '<tr><td class="left"></td><td></td><td class="left">고용보험(' + s.eiPct + '%)</td><td>' + won(r.ei) + '</td></tr>' +
+        '<tr style="background:#F1F5F9;font-weight:800;"><td class="left">지급 총액</td><td>' + won(r.grossPay) + '</td><td class="left">공제 합계</td><td>' + won(r.dedTotal) + '</td></tr>' +
+        '<tr style="background:#FEF3C7;font-size:16px;font-weight:800;"><td class="left" colspan="2">실 지급액 (차인지급액)</td><td colspan="2" style="color:#92400E;">' + won(r.netPay) + '</td></tr>' +
+      '</tbody>' +
+    '</table>' +
+    '<p class="hint">※ 사업주 부담 퇴직공제부금 적립 참고액: <strong>' + won(r.retireAcc) + '</strong> (실지급액에서 공제되지 않음 · 1일 ' + Number(s.retirePerDay).toLocaleString('ko-KR') + '원 기준)</p>' +
+    '<p class="hint">※ 본 명세서는 관리용 참고 정산표이며, 실제 세무·4대보험 신고·고지액과 원 단위 차이가 발생할 수 있습니다.</p>' +
+    '<div class="payslip-sign"><div>발행처: ' + esc(s.company) + ' (인)</div><div>수령 확인: ' + esc(w.name) + ' (서명)</div></div>';
+}
+
+/* ── ⑤ 설정 ── */
+function fillSettings() {
+  const s = state.settings;
+  document.getElementById('setSite').value = s.site || '';
+  document.getElementById('setMonth').value = s.month || '';
+  document.getElementById('setYearLabel').value = s.yearLabel || '';
+  document.getElementById('setDailyExempt').value = (s.dailyExempt === undefined || s.dailyExempt === null) ? 150000 : s.dailyExempt;
+  document.getElementById('setDailyTax').value = (s.dailyTaxPct === undefined || s.dailyTaxPct === null) ? 2.7 : s.dailyTaxPct;
+  document.getElementById('setNPS').value = (s.npsPct === undefined || s.npsPct === null) ? 5.0 : s.npsPct;
+  document.getElementById('setNHI').value = (s.nhiPct === undefined || s.nhiPct === null) ? 3.595 : s.nhiPct;
+  document.getElementById('setLTC').value = (s.ltcPct === undefined || s.ltcPct === null) ? 13.90 : s.ltcPct;
+  document.getElementById('setEI').value = (s.eiPct === undefined || s.eiPct === null) ? 0.9 : s.eiPct;
+  document.getElementById('setRetire').value = String(s.retirePerDay || 8700);
+  document.getElementById('setCompany').value = s.company || '';
+  const line = document.getElementById('storeLine');
+  if (line) line.textContent = (s.site || '내 현장') + ' · ' + (s.month || '') + ' 정산 · 폰에서 바로 여는 오프라인 기록기';
+}
+function saveSettings() {
+  if (!state || !state.settings) return;
+  const s = state.settings;
+  s.site = document.getElementById('setSite').value;
+  s.month = document.getElementById('setMonth').value || s.month || todayStr().slice(0, 7);
+  s.yearLabel = document.getElementById('setYearLabel').value;
+  s.dailyExempt = readNumField('setDailyExempt', (s.dailyExempt === undefined || s.dailyExempt === null) ? 150000 : s.dailyExempt);
+  s.dailyTaxPct = readNumField('setDailyTax', (s.dailyTaxPct === undefined || s.dailyTaxPct === null) ? 2.7 : s.dailyTaxPct);
+  s.npsPct = readNumField('setNPS', (s.npsPct === undefined || s.npsPct === null) ? 5.0 : s.npsPct);
+  s.nhiPct = readNumField('setNHI', (s.nhiPct === undefined || s.nhiPct === null) ? 3.595 : s.nhiPct);
+  s.ltcPct = readNumField('setLTC', (s.ltcPct === undefined || s.ltcPct === null) ? 13.90 : s.ltcPct);
+  s.eiPct = readNumField('setEI', (s.eiPct === undefined || s.eiPct === null) ? 0.9 : s.eiPct);
+  s.retirePerDay = Number(document.getElementById('setRetire').value) || 8700;
+  s.company = document.getElementById('setCompany').value;
+  save();
+  renderAll();
+}
+function applyPreset(yr) {
+  if (yr === '2026') {
+    state.settings.yearLabel = '2026년 기준';
+    state.settings.npsPct = 4.75;
+    state.settings.nhiPct = 3.595;
+    state.settings.ltcPct = 13.14;
+    state.settings.eiPct = 0.9;
+  } else {
+    state.settings.yearLabel = '2027년 기준(고용 0.9% 현행)';
+    state.settings.npsPct = 5.0;
+    state.settings.nhiPct = 3.595;
+    state.settings.ltcPct = 13.90;
+    state.settings.eiPct = 0.9;
+  }
+  save();
+  renderAll();
+  toast((yr === '2026' ? '2026년' : '2027년') + ' 요율을 불러왔습니다');
+}
+
+/* ── 내보내기 · 백업 · 초기화 ── */
+function download(name, text, mime) {
+  const blob = new Blob([text], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+function csvCell(v) { const s = String(v === null || v === undefined ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function exportCSV() {
+  const summaries = state.workers.map(calcWorkerSummary);
+  const head = ["성명","직종","유형","출역일","총공수","일당","기본급","연장수당","식대교통","지급총액","소득세","지방소득세","국민연금","건강보험","장기요양","고용보험","공제합계","실지급액","사업주퇴직공제"];
+  const lines = [head.join(",")];
+  summaries.forEach(function (r) {
+    lines.push([r.w.name, r.w.trade, r.w.type, r.days, r.totalGongsu, r.w.wage, r.basePay, r.otPay, r.allowPay, r.grossPay, r.incTax, r.locTax, r.nps, r.nhi, r.ltc, r.ei, r.dedTotal, r.netPay, r.retireAcc].map(csvCell).join(","));
+  });
+  download('SitePayroll_' + (state.settings.month || todayStr()) + '.csv', '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+  toast('정산표 파일을 내려받았습니다');
+}
+function backupJSON() {
+  download('SitePayroll_backup_' + (state.settings.month || todayStr()) + '.json', JSON.stringify(state, null, 2), 'application/json');
+  toast('백업 파일을 내려받았습니다');
+}
+function restoreJSON(ev) {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = function () {
+    try {
+      const parsed = JSON.parse(rd.result);
+      if (!parsed || !parsed.settings || !Array.isArray(parsed.workers) || !Array.isArray(parsed.attendance)) throw new Error('bad');
+      parsed.isSample = parsed.isSample === true;
+      state = parsed;
+      armedKey = null;
+      save();
+      renderAll();
+      toast('백업 파일을 불러왔습니다');
+    } catch (e) { toast('백업 파일을 읽을 수 없습니다. 이 정산기에서 받은 백업 파일(JSON)인지 확인해 주세요'); }
+  };
+  rd.readAsText(f);
+  ev.target.value = '';
+}
+function doLoadSample() {
+  state = sampleState(); save(); armedKey = null;
+  renderAll(); refreshStaticUI();
+  toast('예시 데이터를 다시 넣었습니다');
+}
+function doResetPeriod() {
+  state.attendance = []; save(); armedKey = null;
+  renderAll(); refreshStaticUI();
+  toast('출역 내역만 비웠습니다. 설정·근로자 명부는 그대로입니다');
+}
+function doResetAll() {
+  state = sampleState(); save(); armedKey = null;
+  renderAll(); refreshStaticUI();
+  toast('전체 초기화했습니다. 예시 데이터 상태로 돌아왔습니다');
+}
+function doClearSample() {
+  state = blankState(); save(); armedKey = null;
+  renderAll(); refreshStaticUI();
+  toast('예시 데이터를 비웠습니다. [③ 근로자 명부]에서 내 근로자를 등록해 보세요');
+}
+
+function renderAll() {
+  renderSampleBanner();
+  fillWorkerSelects();
+  renderAttendance();
+  renderWorkers();
+  renderDashboard();
+  fillSettings();
+  renderPayslip();
+  refreshStaticUI();
+}
+
+(function init() {
+  load();
+  const d = document.getElementById('attDate');
+  const t = todayStr();
+  if (!d.value) d.value = (t.slice(0, 7) === String(state.settings.month || '')) ? t : ((state.settings.month || t.slice(0, 7)) + '-10');
+  renderAll();
+})();
+</script>
+</body>
+</html>

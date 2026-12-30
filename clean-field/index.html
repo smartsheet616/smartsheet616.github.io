@@ -1,0 +1,980 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>클린필드 현장 정산기</title>
+<style>
+  :root {
+    --brand: #0F4C5C; --brand-soft: #14637A; --brand-dark: #092B36;
+    --accent: #D97706; --accent-bg: #FEF3C7; --accent-line: #FCD34D;
+    --bg: #EDF3F4; --card: #FFFFFF; --text: #14262A; --muted: #4B5F6B; --line: #C3D2D7;
+    --ok: #0C7A5A; --ok-bg: #D9F2E8; --warn: #8A4F08; --warn-bg: #FEF3DC;
+    --danger: #B4342A; --danger-bg: #FBE9E7;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; padding-bottom: env(safe-area-inset-bottom); }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.55;
+    -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+  header { background: var(--brand); color: #fff; padding: calc(14px + env(safe-area-inset-top)) 16px 14px; }
+  header .inner { max-width: 1040px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 20px; line-height: 1.35; letter-spacing: -0.02em; }
+  header .sub { font-size: 14px; color: #C3DBDE; margin-top: 4px; line-height: 1.45; }
+  .badge-rate { background: var(--accent); color: #fff; font-size: 13px; font-weight: 800; padding: 7px 12px; border-radius: 6px; white-space: nowrap; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 12px; }
+
+  /* 예시 데이터 안내 배너 */
+  .sample-banner { background: var(--accent-bg); border: 2px solid var(--accent-line); border-left: 7px solid var(--accent); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .sample-banner .sb-title { display: block; font-size: 18px; font-weight: 800; color: var(--warn); line-height: 1.4; }
+  .sample-banner p { margin: 6px 0 12px; font-size: 15px; color: var(--text); }
+
+  .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .tab-btn { font-family: inherit; font-size: 15px; font-weight: 800; min-height: 52px; padding: 8px 4px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--text); cursor: pointer; line-height: 1.25; }
+  .tab-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 12px; overflow: hidden; min-width: 0; }
+  .card h2 { margin: 0 0 12px; font-size: 19px; line-height: 1.35; color: var(--brand); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .hint { font-size: 15px; color: var(--muted); margin: 8px 0 0; line-height: 1.55; }
+
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .grid2 > *, .grid3 > * { min-width: 0; }
+
+  label.field { display: block; font-size: 15px; font-weight: 700; color: var(--muted); min-width: 0; overflow: hidden; }
+  label.field > span { display: block; margin-bottom: 6px; line-height: 1.4; }
+
+  input[type="text"], input[type="number"], input[type="date"], input[type="time"], input[type="month"], select, input, textarea {
+    width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box;
+    -webkit-appearance: none; appearance: none; display: block;
+    font-family: inherit; font-size: 17px; line-height: 1.35; color: var(--text);
+    min-height: 50px; padding: 10px 12px; margin: 0;
+    border: 1px solid var(--line); border-radius: 8px; background-color: #FFF9E6;
+  }
+  input[type="date"], input[type="time"], input[type="month"] { text-align: left; }
+  input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; }
+  input[type="date"]::-webkit-datetime-edit, input[type="time"]::-webkit-datetime-edit { display: block; padding: 0; }
+  input::placeholder { color: #8A9BA1; }
+  select {
+    background-color: #fff; padding-right: 42px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2314262A' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 13px center;
+  }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand-soft); outline-offset: 1px; border-color: var(--brand-soft); }
+  input.file-hidden { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; border: 0; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); }
+
+  /* 버튼 공통 — <button>과 파일 고르기 <label>이 완전히 같은 모양 */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; flex-direction: column; gap: 2px;
+    width: 100%; min-height: 50px; padding: 10px 14px; margin: 0; box-sizing: border-box;
+    font-family: inherit; font-size: 16px; font-weight: 800; line-height: 1.35; text-align: center;
+    border-radius: 8px; border: 1.5px solid var(--line); background: #fff; color: var(--text);
+    cursor: pointer; text-decoration: none; -webkit-appearance: none; appearance: none;
+  }
+  .btn .btn-main { display: block; }
+  .btn .btn-sub { display: block; font-size: 14px; font-weight: 600; color: var(--muted); line-height: 1.35; }
+  .btn-sec { border-color: var(--brand); color: var(--brand); }
+  .btn-sec .btn-sub { color: var(--brand-soft); }
+  .btn-ghost { border-color: var(--line); color: var(--text); }
+  .btn-danger { border-color: var(--danger); color: var(--danger); }
+  .btn-danger .btn-sub { color: var(--danger); opacity: .85; }
+  .btn-accent { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .btn-accent .btn-sub { color: #FFF4E6; }
+  .btn-primary { width: 100%; min-height: 56px; font-size: 18px; border: 0; background: var(--accent); color: #fff; margin-top: 12px; }
+  .btn.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .btn.armed .btn-sub { color: #FFE3DF; opacity: 1; }
+  .btn-sm { width: auto; min-height: 44px; padding: 8px 16px; font-size: 15px; flex-direction: row; }
+  .btn-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 10px; }
+
+  .result-hero { background: var(--brand); color: #fff; border-radius: 10px; padding: 16px; margin-top: 0; }
+  .result-hero .lbl { font-size: 14px; color: #C3DBDE; }
+  .result-hero .big { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; margin: 2px 0; }
+  .result-hero .sub { font-size: 14px; color: #D6E7E9; }
+  .pill { display: inline-block; font-size: 13px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); }
+  .pill.warn { background: var(--warn-bg); color: var(--warn); }
+  .pill.danger { background: var(--danger-bg); color: var(--danger); }
+  .pill.brand { background: var(--accent-bg); color: var(--warn); }
+  .rows { margin-top: 10px; }
+  .row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--line); font-size: 15px; }
+  .row:last-child { border-bottom: 0; }
+  .row .k { color: var(--muted); }
+  .row .v { font-weight: 800; text-align: right; }
+  .row.total .v { color: var(--brand); font-size: 17px; }
+  .list-item { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 10px; min-width: 0; overflow: hidden; }
+  .list-item .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .list-item .name { font-weight: 800; font-size: 17px; color: var(--brand); }
+  .list-item .meta { font-size: 15px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+  .list-item .nums { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 15px; }
+  .list-item .nums b { font-size: 16px; }
+  .list-item .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+  .bar-item { margin-bottom: 12px; }
+  .bar-top { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .bar-top .amt { color: var(--muted); font-weight: 700; text-align: right; }
+  .bar-track { background: #DCE7EA; height: 14px; border-radius: 999px; overflow: hidden; }
+  .bar-fill { background: var(--brand); height: 100%; border-radius: 999px; }
+  .bar-fill.amber { background: var(--accent); }
+  .note { font-size: 15px; color: var(--muted); background: var(--bg); border-radius: 8px; padding: 12px 14px; margin-top: 12px; line-height: 1.6; }
+  .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--brand-dark); color: #fff;
+    padding: 13px 18px; border-radius: 10px; font-size: 15px; line-height: 1.45; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 99; max-width: calc(100vw - 32px); width: max-content; text-align: center; }
+  .toast.show { opacity: 1; }
+  footer { max-width: 1040px; margin: 0 auto; padding: 6px 14px calc(28px + env(safe-area-inset-bottom)); font-size: 14px; color: var(--muted); line-height: 1.5; }
+
+  /* 표 (단가표·기사 목록·A4 문서) */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { border: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: middle; }
+  th { background: #E3EEF1; color: var(--brand-dark); font-weight: 700; white-space: nowrap; }
+  td.num, th.num { text-align: right; }
+
+  /* A4 문서 */
+  .a4-sheet { background: #fff; border: 1px solid #9AA8B1; padding: 22px 20px; max-width: 800px; margin: 0 auto; color: #111; font-size: 14px; }
+  .a4-head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid var(--brand-dark); padding-bottom: 12px; margin-bottom: 14px; gap: 10px; flex-wrap: wrap; }
+  .a4-title { font-size: 23px; font-weight: 800; color: var(--brand-dark); letter-spacing: -0.02em; }
+  .a4-total-box { border: 2px solid var(--brand-dark); background: #E3EEF1; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; margin: 12px 0; font-weight: 700; gap: 8px; flex-wrap: wrap; }
+  .a4-total-box .big { font-size: 20px; color: var(--brand-dark); }
+
+  @media (max-width: 640px) {
+    .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid2, .grid3 { grid-template-columns: minmax(0, 1fr); }
+    .wrap { padding: 10px; }
+    .result-hero .big { font-size: 28px; }
+    .a4-sheet { padding: 14px 12px; font-size: 13px; }
+    .a4-title { font-size: 20px; }
+  }
+  @media (min-width: 720px) {
+    .btn-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media print {
+    body { background: #fff; padding: 0; }
+    header, .tabs, .no-print, .toast, .sample-banner { display: none !important; }
+    .wrap { padding: 0; max-width: none; }
+    .panel { display: none !important; }
+    #panel-quote { display: block !important; }
+    .card { border: none; padding: 0; margin: 0; }
+    .a4-sheet { border: 0; padding: 8px 10px; max-width: none; }
+  }
+</style>
+</head>
+<body>
+<header class="no-print">
+  <div class="inner">
+    <div>
+      <h1>클린필드 현장 정산기</h1>
+      <div class="sub" id="storeLine">청소·에어컨·방역 현장 견적 · 기사 정산 · A4 견적서 · 폰에서 바로 여는 기록기</div>
+    </div>
+    <div class="badge-rate">3.3% 자동 공제 · 인터넷 없이 저장</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- 예시 데이터 체험 안내 배너 -->
+  <div class="sample-banner" id="sampleBanner" hidden>
+    <b class="sb-title">예시 데이터 체험 중입니다</b>
+    <p id="sampleBannerNote">지금 보이는 업체·현장 기록은 실제 기록이 아닌 예시입니다.</p>
+    <div class="btn-row" style="margin-top:0">
+      <button type="button" class="btn btn-accent" data-twostep="clearSample"
+        data-label="내 기록으로 비우기" data-armed-label="한 번 더 누르면 예시 데이터를 모두 비웁니다"
+        onclick="twoStep('clearSample', doClearSample)">
+        <span class="btn-main">내 기록으로 비우기</span>
+        <span class="btn-sub">예시 현장 10건을 모두 지우고 빈 기록장으로 시작</span>
+      </button>
+      <button type="button" class="btn btn-ghost" data-cancel-for="clearSample" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button type="button" class="tab-btn active" data-tab="dash" onclick="showTab('dash')">① 대시보드</button>
+    <button type="button" class="tab-btn" data-tab="jobs" onclick="showTab('jobs')">② 현장 작업·매출</button>
+    <button type="button" class="tab-btn" data-tab="techs" onclick="showTab('techs')">③ 기사 정산</button>
+    <button type="button" class="tab-btn" data-tab="quote" onclick="showTab('quote')">④ A4 견적서</button>
+    <button type="button" class="tab-btn" data-tab="settings" onclick="showTab('settings')">⑤ 설정·단가표</button>
+  </div>
+
+  <!-- ① 대시보드 -->
+  <section class="panel active" id="panel-dash">
+    <div class="card">
+      <label class="field"><span>조회 월 (이 달의 현장만 모아서 계산)</span><input type="month" id="filterMonth" onchange="renderAll()" /></label>
+    </div>
+    <div class="card">
+      <div class="result-hero" id="dashHero"></div>
+      <div class="rows" id="dashRows"></div>
+    </div>
+    <div class="card">
+      <h2>작업 유형별 매출 (선택한 달)</h2>
+      <div id="catChart"></div>
+    </div>
+    <div class="card">
+      <h2>결제수단별 매출 비중 (선택한 달)</h2>
+      <div id="payChart"></div>
+    </div>
+    <div class="card">
+      <h2><span>미수금 · 확인 필요 현장</span><span class="pill brand" id="unpaidCount">0건</span></h2>
+      <div id="unpaidList"></div>
+    </div>
+  </section>
+
+  <!-- ② 현장 작업·매출 -->
+  <section class="panel" id="panel-jobs">
+    <div class="card">
+      <h2>현장 작업 신규 등록</h2>
+      <div class="grid2">
+        <label class="field"><span>작업일</span><input type="date" id="jDate" /></label>
+        <label class="field"><span>고객·현장명</span><input type="text" id="jClient" placeholder="예: 센텀자이 104동 1202호" /></label>
+        <label class="field"><span>작업 유형 (고르면 금액이 자동으로 채워집니다)</span><select id="jService" onchange="fillServicePreset()"></select></label>
+        <label class="field"><span>담당 기사</span><select id="jTech"></select></label>
+        <label class="field"><span>공급가액 (원)</span><input type="number" inputmode="numeric" step="1000" id="jSupply" placeholder="예: 390000" /></label>
+        <label class="field"><span>부가세 적용</span><select id="jVat"><option value="Y">부가세 10% 포함</option><option value="N">면세·미부과</option></select></label>
+        <label class="field"><span>약품·소모품비 (원) — 없으면 비워 두세요</span><input type="number" inputmode="numeric" step="1000" id="jCost" placeholder="0" /></label>
+        <label class="field"><span>소요 시간 (시간)</span><input type="number" inputmode="decimal" step="0.5" id="jHours" placeholder="예: 2" /></label>
+        <label class="field"><span>결제수단</span><select id="jPay"><option>계좌이체</option><option>카드</option><option>현금</option><option>플랫폼(숨고/크몽)</option><option>정기권차감</option></select></label>
+        <label class="field"><span>결제·플랫폼 수수료 (원) — 없으면 비워 두세요</span><input type="number" inputmode="numeric" step="100" id="jFee" placeholder="0" /></label>
+        <label class="field"><span>입금 상태</span><select id="jPaid"><option value="입금완료">입금완료</option><option value="미수금">미수금</option><option value="부분입금">부분입금</option></select></label>
+        <label class="field"><span>비고 (평형·대수·옵션)</span><input type="text" id="jMemo" placeholder="예: 34평 공급 / 벽걸이 2대" /></label>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="addJob()">현장 등록</button>
+      <p class="hint">등록하면 대시보드·기사 정산·A4 견적서에 바로 반영됩니다. 예시 데이터 체험 중에 내 현장을 처음 등록하면 예시 데이터는 자동으로 비워집니다.</p>
+    </div>
+    <div class="card">
+      <h2><span>현장 작업 내역</span><span class="pill brand" id="jobCount">0건</span></h2>
+      <div id="jobsList"></div>
+    </div>
+  </section>
+
+  <!-- ③ 기사 정산 -->
+  <section class="panel" id="panel-techs">
+    <div class="card">
+      <div class="note" style="margin-top:0">
+        정산 순서: <b>담당 매출 → 소모품비 차감(설정 Y/N) → 인센티브율 → 3.3% 원천징수 → 실 지급액</b>. 소모품비 차감 여부와 3.3% 공제 여부는 [⑤ 설정·단가표]에서 바꿀 수 있습니다. 실제 세무 신고·지급 전에는 세무사 또는 홈택스로 다시 확인하세요.
+      </div>
+    </div>
+    <div class="card">
+      <h2><span>기사별 정산 요약</span><span class="pill brand" id="techPeriodTag"></span></h2>
+      <div id="techList"></div>
+    </div>
+  </section>
+
+  <!-- ④ A4 견적·완료확인서 -->
+  <section class="panel" id="panel-quote">
+    <div class="card no-print">
+      <h2>A4 출력 문서 고르기</h2>
+      <div class="grid2">
+        <label class="field"><span>문서 종류</span>
+          <select id="docType" onchange="renderQuote()">
+            <option value="견적서">청소·방역 견적서</option>
+            <option value="작업완료확인서">작업 완료 확인서 (영수증 겸용)</option>
+          </select></label>
+        <label class="field"><span>대상 현장</span><select id="docJob" onchange="renderQuote()"></select></label>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="window.print()">A4 인쇄 / PDF로 저장</button>
+      <p class="hint">인쇄 버튼을 누르면 이 문서 한 장만 A4 세로로 출력됩니다. 인쇄 창에서 'PDF로 저장'을 고르면 파일로도 받을 수 있습니다.</p>
+    </div>
+    <div class="card">
+      <div class="a4-sheet" id="a4Preview"></div>
+    </div>
+  </section>
+
+  <!-- ⑤ 설정·단가표 -->
+  <section class="panel" id="panel-settings">
+    <div class="card">
+      <h2>업체 기본 정보 (A4 견적서·확인서에 자동으로 들어갑니다)</h2>
+      <div class="grid2">
+        <label class="field"><span>상호명</span><input type="text" id="sCompany" /></label>
+        <label class="field"><span>대표자</span><input type="text" id="sOwner" /></label>
+        <label class="field"><span>연락처 (예시)</span><input type="text" id="sPhone" /></label>
+        <label class="field"><span>이메일 (예시)</span><input type="text" id="sEmail" /></label>
+        <label class="field"><span>입금 계좌 (예시)</span><input type="text" id="sBank" /></label>
+        <label class="field"><span>사업자번호 (선택)</span><input type="text" id="sBizNo" /></label>
+        <label class="field"><span>소모품비 차감 후 인센티브</span>
+          <select id="sDeductCost">
+            <option value="Y">차감함: (매출 − 소모품비) × 인센티브율</option>
+            <option value="N">차감 안 함: 매출 × 인센티브율</option>
+          </select></label>
+        <label class="field"><span>3.3% 원천징수 자동 공제</span>
+          <select id="sWithhold">
+            <option value="Y">적용함: 소득세 3% + 지방소득세 0.3%</option>
+            <option value="N">적용 안 함</option>
+          </select></label>
+        <label class="field"><span>기본 보증·안내 문구</span><input type="text" id="sWarranty" /></label>
+        <label class="field"><span>현장 주소·지역</span><input type="text" id="sRegion" /></label>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="saveSettings()">설정 저장</button>
+    </div>
+
+    <div class="card">
+      <h2>서비스 단가표 <span class="pill brand">현장 등록 시 자동 채움</span></h2>
+      <div class="table-wrap" id="serviceTableWrap"></div>
+    </div>
+
+    <div class="card">
+      <h2>출장 기사 및 인센티브율</h2>
+      <div class="table-wrap" id="techRateTableWrap"></div>
+    </div>
+
+    <div class="card">
+      <h2>백업 · 새해·새 현장 시작</h2>
+      <div class="btn-row" style="margin-top:0">
+        <button type="button" class="btn btn-sec" onclick="exportCSV()">
+          <span class="btn-main">정산표 내보내기</span>
+          <span class="btn-sub">엑셀에서 바로 열리는 표 파일(CSV)</span>
+        </button>
+        <button type="button" class="btn btn-sec" onclick="exportBackup()">
+          <span class="btn-main">내 기록 백업 저장</span>
+          <span class="btn-sub">백업 파일(JSON) 하나로 내려받기</span>
+        </button>
+        <label class="btn btn-sec" role="button" tabindex="0">
+          <span class="btn-main">백업 불러오기</span>
+          <span class="btn-sub">이전에 받아 둔 백업 파일(JSON) 고르기</span>
+          <input type="file" id="restoreFile" class="file-hidden" accept=".json,application/json" onchange="importBackup(event)" />
+        </label>
+        <button type="button" class="btn btn-ghost" data-twostep="loadSample"
+          data-label="예시 데이터 다시 넣기" data-armed-label="한 번 더 누르면 예시 데이터로 바뀝니다"
+          onclick="twoStep('loadSample', doLoadSample)">
+          <span class="btn-main">예시 데이터 다시 넣기</span>
+          <span class="btn-sub">가상 업체·현장 10건으로 되돌리기 (지금 기록은 사라짐)</span>
+        </button>
+        <button type="button" class="btn btn-ghost" data-cancel-for="loadSample" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+        <button type="button" class="btn btn-ghost" data-twostep="resetPeriod"
+          data-label="새해·새 현장 시작" data-armed-label="한 번 더 누르면 작업 내역만 비웁니다"
+          onclick="twoStep('resetPeriod', doResetPeriod)">
+          <span class="btn-main">새해·새 현장 시작</span>
+          <span class="btn-sub">설정·단가표·기사 명단은 그대로, 작업 내역만 비우기</span>
+        </button>
+        <button type="button" class="btn btn-ghost" data-cancel-for="resetPeriod" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+        <button type="button" class="btn btn-danger" data-twostep="resetAll"
+          data-label="전체 초기화" data-armed-label="한 번 더 누르면 전부 지워집니다"
+          onclick="twoStep('resetAll', doResetAll)">
+          <span class="btn-main">전체 초기화</span>
+          <span class="btn-sub">설정·단가표·작업 내역 모두 지우고 예시 상태로 돌아가기</span>
+        </button>
+        <button type="button" class="btn btn-danger" data-cancel-for="resetAll" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+      </div>
+      <div class="note">
+        기록은 인터넷 서버가 아니라 <b>이 기기의 브라우저 저장 공간(localStorage)</b>에만 저장됩니다. 폰을 바꾸기 전에는 꼭 [내 기록 백업 저장]으로 백업 파일을 받아 두세요.
+        백업 파일을 옮길 때는 카카오톡에서 바로 누르지 말고 폰에 저장한 뒤, 이 화면의 [백업 불러오기]로 골라 주세요.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>참고 기준 · 지원 범위</h2>
+      <div class="note" style="margin-top:0">
+        이 정산기는 현장 견적·기사 정산을 돕는 참고 도구이며 세무·노무 자문이 아닙니다. 실제 세금 신고·지급 전에는 세무사 또는 홈택스로 확인하세요.
+        단가표·기사 인센티브율은 [⑤ 설정·단가표]의 표에 적힌 값을 기준으로 계산됩니다.
+        개정판 안내: 구매 후 1년 이내 법정 요율·제도 변경으로 개정판이 나오는 경우 1회 무료
+        업데이트(요청 시 크몽 메시지로 발송 / 개인 맞춤 수정·신규 기능 추가 제외). 발송 후 7일(구매 확정 전) 이내 오류 수정을 지원합니다.
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  SmartSheet616 · 클린필드 현장 정산기 · 인터넷 없이 작동하며 기록은 내 기기에만 저장됩니다.
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const STORE_KEY = 'cleanfield_2027_v1';
+
+const DEFAULT_DATA = {
+  settings: {
+    company: '바른클린케어 (예시)',
+    owner: '김바른',
+    phone: '010-0000-0000',
+    email: 'sample@example.com',
+    bank: 'OO은행 000-000000-00-000 (예시)',
+    bizNo: '000-00-00000',
+    region: '서울·경기 전 지역',
+    deductCost: 'Y',
+    withhold: 'Y',
+    warranty: '입주청소 24시간 내 재작업 · 에어컨 분해세척 1개월 누수 보증 · 견적 유효기간 14일'
+  },
+  services: [
+    { name:'입주청소 24평', supply:290000, cost:22000, hours:4.5 },
+    { name:'입주청소 34평', supply:390000, cost:30000, hours:5.5 },
+    { name:'이사청소 32평', supply:370000, cost:28000, hours:5.0 },
+    { name:'에어컨 벽걸이 세척', supply:70000, cost:6000, hours:1.0 },
+    { name:'에어컨 스탠드 세척', supply:120000, cost:10000, hours:1.5 },
+    { name:'에어컨 2in1 세트', supply:170000, cost:14000, hours:2.5 },
+    { name:'시스템에어컨 4way', supply:130000, cost:12000, hours:1.5 },
+    { name:'곰팡이 제거(구역)', supply:60000, cost:8000, hours:1.0 },
+    { name:'화장실 줄눈 시공', supply:250000, cost:45000, hours:3.5 },
+    { name:'사무실 정기청소(회)', supply:150000, cost:12000, hours:2.0 },
+    { name:'방역·살균 소독', supply:90000, cost:11000, hours:1.0 },
+    { name:'주차/특수오염 할증', supply:30000, cost:3000, hours:0.5 }
+  ],
+  techs: [
+    { name:'김바른(대표)', rate:0.60, isOwner:true },
+    { name:'박민수', rate:0.45, isOwner:false },
+    { name:'이서연', rate:0.45, isOwner:false },
+    { name:'정우성', rate:0.40, isOwner:false }
+  ],
+  jobs: [
+    { id:'CF-2612-01', date:'2026-12-02', client:'래미안 102동 803호', service:'입주청소 34평', tech:'박민수', supply:390000, vat:'Y', cost:30000, hours:5.5, pay:'계좌이체', fee:0, paid:'입금완료', memo:'신축 34평 2인 투입 기준' },
+    { id:'CF-2612-02', date:'2026-12-03', client:'힐스테이트 205동 1401호', service:'에어컨 2in1 세트', tech:'이서연', supply:170000, vat:'Y', cost:14000, hours:2.5, pay:'카드', fee:3740, paid:'입금완료', memo:'벽걸이1 + 스탠드1' },
+    { id:'CF-2612-03', date:'2026-12-05', client:'센텀오피스 402호', service:'사무실 정기청소(회)', tech:'박민수', supply:150000, vat:'Y', cost:12000, hours:2.0, pay:'정기권차감', fee:0, paid:'입금완료', memo:'주1회 계약 1회차' },
+    { id:'CF-2612-04', date:'2026-12-07', client:'아이파크 108동 502호', service:'화장실 줄눈 시공', tech:'김바른(대표)', supply:250000, vat:'Y', cost:45000, hours:3.5, pay:'계좌이체', fee:0, paid:'입금완료', memo:'공용+안방 욕실 바닥' },
+    { id:'CF-2612-05', date:'2026-12-09', client:'더샵 111동 1904호', service:'이사청소 32평', tech:'정우성', supply:370000, vat:'Y', cost:28000, hours:5.0, pay:'플랫폼(숨고/크몽)', fee:18500, paid:'입금완료', memo:'베란다 곰팡이 옵션 별도' },
+    { id:'CF-2612-06', date:'2026-12-11', client:'푸르지오 301동 701호', service:'에어컨 벽걸이 세척', tech:'이서연', supply:140000, vat:'Y', cost:12000, hours:2.0, pay:'현금', fee:0, paid:'입금완료', memo:'벽걸이 2대 세척' },
+    { id:'CF-2612-07', date:'2026-12-14', client:'스위첸 104동 303호', service:'입주청소 24평', tech:'정우성', supply:290000, vat:'Y', cost:22000, hours:4.5, pay:'계좌이체', fee:0, paid:'미수금', memo:'잔금 12/28 입금 예정' },
+    { id:'CF-2612-08', date:'2026-12-16', client:'그랜드카페 본점', service:'시스템에어컨 4way', tech:'김바른(대표)', supply:390000, vat:'Y', cost:36000, hours:4.5, pay:'카드', fee:8580, paid:'입금완료', memo:'천장형 4way 3대 야간' },
+    { id:'CF-2612-09', date:'2026-12-19', client:'자이 109동 1105호', service:'곰팡이 제거(구역)', tech:'박민수', supply:120000, vat:'Y', cost:16000, hours:2.0, pay:'계좌이체', fee:0, paid:'부분입금', memo:'결로 벽면 2개소' },
+    { id:'CF-2612-10', date:'2026-12-21', client:'센텀오피스 402호', service:'방역·살균 소독', tech:'이서연', supply:90000, vat:'Y', cost:11000, hours:1.0, pay:'계좌이체', fee:0, paid:'미수금', memo:'세금계산서 발행 요청' }
+  ]
+};
+
+let state = null;
+let armedKey = null;
+let toastTimer = null;
+
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function sampleState() { const s = clone(DEFAULT_DATA); s.isSample = true; return s; }
+function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function blankState() {
+  return {
+    isSample: false,
+    settings: {
+      company: '', owner: '', phone: '', email: '', bank: '', bizNo: '', region: '',
+      deductCost: 'Y', withhold: 'Y',
+      warranty: '입주청소 24시간 내 재작업 · 에어컨 분해세척 1개월 누수 보증 · 견적 유효기간 14일'
+    },
+    services: clone(DEFAULT_DATA.services),
+    techs: clone(DEFAULT_DATA.techs),
+    jobs: []
+  };
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s && s.settings && Array.isArray(s.services) && Array.isArray(s.techs) && Array.isArray(s.jobs)) {
+        if (typeof s.isSample !== 'boolean') s.isSample = false;
+        state = s; return;
+      }
+    }
+  } catch (e) {}
+  state = sampleState();
+}
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  if (toastTimer && typeof clearTimeout === 'function') { try { clearTimeout(toastTimer); } catch (e) {} }
+  toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+}
+function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+function numOrNull(id) {
+  const el = document.getElementById(id);
+  const raw = String(el.value === null || el.value === undefined ? '' : el.value).trim().replace(/,/g, '');
+  if (raw === '') return null;
+  const v = parseFloat(raw);
+  return isFinite(v) ? v : null;
+}
+function fmt(n) { return Math.round(Number(n) || 0).toLocaleString('ko-KR'); }
+function won(n) { return fmt(n) + '원'; }
+
+/* ── 탭 ── */
+function showTab(name) {
+  if (armedKey) { armedKey = null; }
+  const panels = document.querySelectorAll('.panel');
+  for (let i = 0; i < panels.length; i++) panels[i].classList.toggle('active', panels[i].id === 'panel-' + name);
+  const btns = document.querySelectorAll('.tab-btn');
+  for (let i = 0; i < btns.length; i++) btns[i].classList.toggle('active', btns[i].getAttribute('data-tab') === name);
+  renderAll();
+}
+
+/* ── 2단계 확인(인라인) · 토스트 · 예시 배너 ── */
+function twoStep(key, fn) {
+  if (armedKey !== key) {
+    armedKey = key;
+    renderJobs();
+    refreshStaticUI();
+    toast('한 번 더 누르면 실행됩니다. [취소]를 누르면 그만둡니다');
+    return;
+  }
+  armedKey = null;
+  refreshStaticUI();
+  fn();
+}
+function cancelArmed() {
+  if (!armedKey) return;
+  armedKey = null;
+  renderJobs();
+  refreshStaticUI();
+  toast('취소했습니다');
+}
+function refreshStaticUI() {
+  const btns = document.querySelectorAll('[data-twostep]');
+  for (let i = 0; i < btns.length; i++) {
+    const b = btns[i];
+    const key = b.getAttribute('data-twostep');
+    const on = armedKey === key;
+    b.classList.toggle('armed', on);
+    const main = (typeof b.querySelector === 'function') ? b.querySelector('.btn-main') : null;
+    if (main) main.textContent = on ? b.getAttribute('data-armed-label') : b.getAttribute('data-label');
+  }
+  const cancels = document.querySelectorAll('[data-cancel-for]');
+  for (let i = 0; i < cancels.length; i++) {
+    cancels[i].hidden = armedKey !== cancels[i].getAttribute('data-cancel-for');
+  }
+  renderSampleBannerNote();
+}
+function renderSampleBannerNote() {
+  const note = document.getElementById('sampleBannerNote');
+  if (!note || !state || !state.isSample) return;
+  const n = state.jobs.length;
+  if (armedKey === 'clearSample') {
+    note.textContent = '정말 비울까요? 예시 현장 ' + n + '건이 모두 지워지고 빈 기록장이 됩니다(단가표·기사 명단은 그대로). [취소 — 그만두기]를 누르면 그대로 남습니다.';
+  } else {
+    note.textContent = '지금 보이는 업체 "' + (state.settings.company || '예시 업체') + '"의 현장 ' + n + '건은 실제 기록이 아닌 예시입니다. 내 현장을 새로 등록하거나 [내 기록으로 비우기]를 누르면 예시가 사라지고 내 기록만 남습니다.';
+  }
+}
+function renderSampleBanner() {
+  const b = document.getElementById('sampleBanner');
+  if (!b) return;
+  const on = !!(state && state.isSample);
+  b.hidden = !on;
+  if (on) renderSampleBannerNote();
+}
+
+/* ── 공통 계산 ── */
+function calcJob(j) {
+  const supply = Number(j.supply) || 0;
+  const vat = j.vat === 'Y' ? Math.round(supply * 0.1) : 0;
+  const total = supply + vat;
+  const cost = Number(j.cost) || 0;
+  const fee = Number(j.fee) || 0;
+  const hours = Number(j.hours) || 1;
+  const techObj = state.techs.find(function (t) { return t.name === j.tech; }) || { rate: 0.4, isOwner: false };
+  const base = state.settings.deductCost === 'Y' ? Math.max(0, supply - cost) : supply;
+  const grossPay = techObj.isOwner ? 0 : Math.round(base * techObj.rate);
+  const tax = (state.settings.withhold === 'Y' && !techObj.isOwner) ? Math.round(grossPay * 0.033) : 0;
+  const netPay = grossPay - tax;
+  const profit = supply - cost - fee - grossPay;
+  const hourly = Math.round((supply - cost - fee) / hours);
+  return { supply: supply, vat: vat, total: total, cost: cost, fee: fee, hours: hours, grossPay: grossPay, tax: tax, netPay: netPay, profit: profit, hourly: hourly };
+}
+function getFilteredJobs() {
+  const m = document.getElementById('filterMonth').value;
+  if (!m) return state.jobs.slice();
+  return state.jobs.filter(function (j) { return String(j.date || '').indexOf(m) === 0; });
+}
+function sortJobsDesc(list) {
+  return list.slice().sort(function (a, b) {
+    return (a.date < b.date ? 1 : (a.date > b.date ? -1 : (String(b.id) < String(a.id) ? -1 : 1)));
+  });
+}
+
+/* ── ① 대시보드 ── */
+function barHtml(entries) {
+  const max = entries.length ? entries[0][1] : 1;
+  let html = '';
+  for (let i = 0; i < entries.length; i++) {
+    const k = entries[i][0], v = entries[i][1];
+    const w = Math.max(4, Math.round(v / max * 100));
+    html += '<div class="bar-item"><div class="bar-top"><span>' + esc(k) + '</span><span class="amt">' + won(v) + '</span></div>' +
+      '<div class="bar-track"><div class="bar-fill' + (i === 0 ? ' amber' : '') + '" style="width:' + w + '%"></div></div></div>';
+  }
+  return html || '<p class="hint">이 달에는 해당하는 자료가 없습니다.</p>';
+}
+function renderDash() {
+  const jobs = getFilteredJobs();
+  let sumTotal = 0, sumSupply = 0, sumCost = 0, sumFee = 0, sumGrossPay = 0, sumProfit = 0, unpaid = 0, sumHours = 0;
+  const byCat = {}, byPay = {};
+  jobs.forEach(function (j) {
+    const c = calcJob(j);
+    sumTotal += c.total; sumSupply += c.supply; sumCost += c.cost; sumFee += c.fee;
+    sumGrossPay += c.grossPay; sumProfit += c.profit; sumHours += c.hours;
+    if (j.paid !== '입금완료') unpaid += c.total;
+    const cat = String(j.service).split(' ')[0];
+    byCat[cat] = (byCat[cat] || 0) + c.supply;
+    byPay[j.pay] = (byPay[j.pay] || 0) + c.total;
+  });
+  const margin = sumSupply > 0 ? ((sumProfit / sumSupply) * 100).toFixed(1) : '0.0';
+  const avgHourly = sumHours > 0 ? Math.round((sumSupply - sumCost - sumFee) / sumHours) : 0;
+  const m = document.getElementById('filterMonth').value;
+
+  const hero = document.getElementById('dashHero');
+  if (hero) hero.innerHTML = '<div class="lbl">총 청구액 (부가세 포함 · ' + esc(m || '전체') + ')</div>' +
+    '<div class="big">' + won(sumTotal) + '</div>' +
+    '<div class="sub">공급가액 ' + won(sumSupply) + ' · 현장 ' + jobs.length + '건</div>';
+
+  const rows = document.getElementById('dashRows');
+  if (rows) rows.innerHTML =
+    '<div class="row total"><span class="k">예상 영업이익</span><span class="v">' + won(sumProfit) + '</span></div>' +
+    '<div class="row"><span class="k">이익률 (기사 정산·소모품·수수료 차감 후)</span><span class="v">' + margin + '%</span></div>' +
+    '<div class="row"><span class="k">미수금·부분입금</span><span class="v">' + won(unpaid) + ' (' + jobs.filter(function (x) { return x.paid !== '입금완료'; }).length + '건)</span></div>' +
+    '<div class="row"><span class="k">시간당 공헌이익</span><span class="v">' + won(avgHourly) + '/시간</span></div>' +
+    '<div class="row"><span class="k">총 작업 시간</span><span class="v">' + sumHours.toFixed(1) + '시간</span></div>';
+
+  const catEntries = Object.keys(byCat).map(function (k) { return [k, byCat[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+  const payEntries = Object.keys(byPay).map(function (k) { return [k, byPay[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+  const cc = document.getElementById('catChart');
+  if (cc) cc.innerHTML = barHtml(catEntries);
+  const pc = document.getElementById('payChart');
+  if (pc) pc.innerHTML = barHtml(payEntries);
+
+  const u = jobs.filter(function (j) { return j.paid !== '입금완료'; });
+  const uc = document.getElementById('unpaidCount');
+  if (uc) uc.textContent = u.length + '건';
+  const ul = document.getElementById('unpaidList');
+  if (ul) {
+    if (!u.length) ul.innerHTML = '<p class="hint">미수금·확인 필요 현장이 없습니다.</p>';
+    else {
+      let html = '';
+      for (let i = 0; i < u.length; i++) {
+        const j = u[i], c = calcJob(j);
+        html += '<div class="list-item"><div class="top"><span class="name">' + esc(j.client) + '</span>' +
+          '<span class="pill ' + (j.paid === '미수금' ? 'danger' : 'warn') + '">' + esc(j.paid) + '</span></div>' +
+          '<div class="meta">' + esc(j.id) + ' · ' + esc(j.date) + ' · ' + esc(j.service) + ' · 담당 ' + esc(j.tech) + '</div>' +
+          '<div class="nums"><span>청구액 <b>' + won(c.total) + '</b></span>' + (j.memo ? '<span>' + esc(j.memo) + '</span>' : '') + '</div></div>';
+      }
+      ul.innerHTML = html;
+    }
+  }
+}
+
+/* ── ② 현장 작업·매출 ── */
+function populateSelects() {
+  const sSel = document.getElementById('jService');
+  const prevS = sSel.value;
+  sSel.innerHTML = state.services.map(function (s) { return '<option value="' + esc(s.name) + '">' + esc(s.name) + ' (' + fmt(s.supply) + '원)</option>'; }).join('');
+  if (prevS && state.services.some(function (s) { return s.name === prevS; })) sSel.value = prevS;
+
+  const tSel = document.getElementById('jTech');
+  const prevT = tSel.value;
+  tSel.innerHTML = state.techs.map(function (t) { return '<option value="' + esc(t.name) + '">' + esc(t.name) + '</option>'; }).join('');
+  if (prevT && state.techs.some(function (t) { return t.name === prevT; })) tSel.value = prevT;
+
+  const dSel = document.getElementById('docJob');
+  const prevD = dSel.value;
+  dSel.innerHTML = state.jobs.map(function (j) { return '<option value="' + esc(j.id) + '">' + esc(j.id) + ' · ' + esc(j.client) + ' (' + esc(j.service) + ')</option>'; }).join('');
+  if (prevD && state.jobs.some(function (j) { return j.id === prevD; })) dSel.value = prevD;
+}
+function fillServicePreset() {
+  const name = document.getElementById('jService').value;
+  const s = state.services.find(function (x) { return x.name === name; });
+  if (!s) return;
+  document.getElementById('jSupply').value = s.supply;
+  document.getElementById('jCost').value = s.cost;
+  document.getElementById('jHours').value = s.hours;
+}
+function nextJobId(dateStr) {
+  const prefix = 'CF-' + String(dateStr || todayStr()).slice(2, 7).replace('-', '') + '-';
+  let max = 0;
+  state.jobs.forEach(function (j) {
+    if (String(j.id || '').indexOf(prefix) === 0) {
+      const n = parseInt(String(j.id).slice(prefix.length), 10);
+      if (isFinite(n) && n > max) max = n;
+    }
+  });
+  return prefix + String(max + 1).padStart(2, '0');
+}
+function addJob() {
+  const client = (document.getElementById('jClient').value || '').trim();
+  if (!client) { toast('고객·현장명을 입력해 주세요'); return; }
+  const supplyRaw = numOrNull('jSupply');
+  if (supplyRaw === null || !(supplyRaw > 0)) { toast('공급가액(원)을 입력해 주세요'); return; }
+  const costRaw = numOrNull('jCost');
+  const feeRaw = numOrNull('jFee');
+  const hoursRaw = numOrNull('jHours');
+  const date = document.getElementById('jDate').value || todayStr();
+  let wasSample = false;
+  if (state.isSample) {
+    wasSample = true;
+    state = blankState();
+    armedKey = null;
+  }
+  const job = {
+    id: nextJobId(date),
+    date: date,
+    client: client,
+    service: document.getElementById('jService').value,
+    tech: document.getElementById('jTech').value,
+    supply: supplyRaw,
+    vat: document.getElementById('jVat').value,
+    cost: costRaw === null ? 0 : costRaw,
+    hours: (hoursRaw === null || !(hoursRaw > 0)) ? 1 : hoursRaw,
+    pay: document.getElementById('jPay').value,
+    fee: feeRaw === null ? 0 : feeRaw,
+    paid: document.getElementById('jPaid').value,
+    memo: (document.getElementById('jMemo').value || '').trim()
+  };
+  state.jobs.unshift(job);
+  state.isSample = false;
+  save();
+  document.getElementById('jClient').value = '';
+  document.getElementById('jMemo').value = '';
+  document.getElementById('jCost').value = '';
+  document.getElementById('jFee').value = '';
+  const m = document.getElementById('filterMonth').value;
+  if (m && String(date).indexOf(m) !== 0) document.getElementById('filterMonth').value = String(date).slice(0, 7);
+  renderAll();
+  toast(wasSample ? '예시 데이터를 비우고 내 첫 현장을 등록했습니다' : '현장을 등록했습니다');
+}
+function togglePaid(id, val) {
+  const j = state.jobs.find(function (x) { return x.id === id; });
+  if (!j) return;
+  j.paid = val;
+  save();
+  renderDash();
+  toast('입금 상태를 "' + val + '"(으)로 바꿨습니다');
+}
+function delJob(id) {
+  const key = 'job:' + id;
+  if (armedKey !== key) { armedKey = key; renderJobs(); refreshStaticUI(); toast('한 번 더 누르면 삭제됩니다'); return; }
+  armedKey = null;
+  state.jobs = state.jobs.filter(function (j) { return j.id !== id; });
+  save();
+  renderAll();
+  refreshStaticUI();
+  toast('현장 기록을 삭제했습니다');
+}
+function renderJobs() {
+  const jc = document.getElementById('jobCount');
+  if (jc) jc.textContent = state.jobs.length + '건';
+  const box = document.getElementById('jobsList');
+  if (!box) return;
+  if (!state.jobs.length) { box.innerHTML = '<p class="hint">아직 등록된 현장이 없습니다. 위에서 첫 현장을 등록해 보세요.</p>'; return; }
+  const list = sortJobsDesc(state.jobs);
+  let html = '';
+  for (let i = 0; i < list.length; i++) {
+    const j = list[i], c = calcJob(j);
+    const armed = armedKey === 'job:' + j.id;
+    const paidPill = j.paid === '입금완료' ? 'ok' : (j.paid === '미수금' ? 'danger' : 'warn');
+    html += '<div class="list-item">' +
+      '<div class="top"><span class="name">' + esc(j.client) + '</span><span class="pill ' + paidPill + '">' + esc(j.paid) + '</span></div>' +
+      '<div class="meta">' + esc(j.id) + ' · ' + esc(j.date) + ' · ' + esc(j.service) + ' · 담당 ' + esc(j.tech) + (j.memo ? ' · ' + esc(j.memo) : '') + '</div>' +
+      '<div class="nums"><span>공급가액 <b>' + won(c.supply) + '</b></span><span>청구총액 <b>' + won(c.total) + '</b></span></div>' +
+      '<div class="nums"><span>소모품 <b>' + won(c.cost) + '</b></span><span>수수료 <b>' + won(c.fee) + '</b></span><span>순이익 <b>' + won(c.profit) + '</b></span></div>' +
+      '<div class="acts">' +
+      '<label class="field" style="flex:1 1 140px; min-width:120px"><span>입금 상태 바꾸기</span>' +
+      '<select data-id="' + esc(j.id) + '" onchange="togglePaid(this.getAttribute(\'data-id\'), this.value)">' +
+      '<option' + (j.paid === '입금완료' ? ' selected' : '') + '>입금완료</option>' +
+      '<option' + (j.paid === '부분입금' ? ' selected' : '') + '>부분입금</option>' +
+      '<option' + (j.paid === '미수금' ? ' selected' : '') + '>미수금</option>' +
+      '</select></label>' +
+      '<button type="button" class="btn btn-sm btn-danger' + (armed ? ' armed' : '') + '" data-id="' + esc(j.id) + '" onclick="delJob(this.getAttribute(\'data-id\'))">' + (armed ? '한 번 더 누르면 삭제' : '삭제') + '</button>' +
+      (armed ? '<button type="button" class="btn btn-sm btn-ghost" onclick="cancelArmed()">취소</button>' : '') +
+      '</div></div>';
+  }
+  box.innerHTML = html;
+}
+
+/* ── ③ 기사 정산 ── */
+function renderTechs() {
+  const jobs = getFilteredJobs();
+  const m = document.getElementById('filterMonth').value;
+  const pt = document.getElementById('techPeriodTag');
+  if (pt) pt.textContent = m || '전체';
+  const box = document.getElementById('techList');
+  if (!box) return;
+  const rows = state.techs.map(function (t) {
+    const my = jobs.filter(function (j) { return j.tech === t.name; });
+    let supply = 0, cost = 0, gross = 0, tax = 0, net = 0;
+    my.forEach(function (j) {
+      const c = calcJob(j);
+      supply += c.supply; cost += c.cost; gross += c.grossPay; tax += c.tax; net += c.netPay;
+    });
+    return { t: t, cnt: my.length, supply: supply, cost: cost, gross: gross, tax: tax, net: net };
+  });
+  let html = '';
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    html += '<div class="list-item">' +
+      '<div class="top"><span class="name">' + esc(r.t.name) + '</span><span class="pill ' + (r.t.isOwner ? 'brand' : 'ok') + '">' + (r.t.isOwner ? '대표직영' : '출장기사') + '</span></div>' +
+      '<div class="meta">' + r.cnt + '건 · 인센티브율 ' + Math.round(r.t.rate * 100) + '% · 담당 매출 ' + won(r.supply) + ' · 소모품비 ' + won(r.cost) + '</div>' +
+      '<div class="rows">' +
+      '<div class="row"><span class="k">세전 정산액</span><span class="v">' + (r.t.isOwner ? '—' : won(r.gross)) + '</span></div>' +
+      '<div class="row"><span class="k">3.3% 원천징수</span><span class="v">' + (r.t.isOwner ? '—' : won(r.tax)) + '</span></div>' +
+      '<div class="row total"><span class="k">실 지급액</span><span class="v">' + (r.t.isOwner ? '대표 귀속' : won(r.net)) + '</span></div>' +
+      '</div></div>';
+  }
+  box.innerHTML = html;
+}
+
+/* ── ④ A4 견적·완료확인서 ── */
+function renderQuote() {
+  const id = document.getElementById('docJob').value;
+  const docType = document.getElementById('docType').value;
+  const j = state.jobs.find(function (x) { return x.id === id; }) || state.jobs[0];
+  const el = document.getElementById('a4Preview');
+  if (!el) return;
+  if (!j) { el.innerHTML = '<p class="hint">표시할 현장이 없습니다.</p>'; return; }
+  const c = calcJob(j);
+  const s = state.settings;
+  el.innerHTML =
+    '<div class="a4-head">' +
+      '<div><div class="a4-title">' + esc(docType) + '</div>' +
+      '<div class="hint" style="margin-top:4px">문서번호: ' + esc(j.id) + ' · 작성일: ' + esc(j.date) + '</div></div>' +
+      '<div style="text-align:right;font-size:13px">' +
+        '<div style="font-weight:700;font-size:15px">' + esc(s.company) + '</div>' +
+        '<div>대표 ' + esc(s.owner) + ' · 사업자 ' + esc(s.bizNo) + '</div>' +
+        '<div>' + esc(s.phone) + ' · ' + esc(s.email) + '</div>' +
+        '<div>' + esc(s.region) + '</div>' +
+      '</div>' +
+    '</div>' +
+    '<table style="margin-bottom:12px">' +
+      '<tr><th style="width:110px">고객 / 현장명</th><td>' + esc(j.client) + '</td><th style="width:100px">담당 기사</th><td>' + esc(j.tech) + '</td></tr>' +
+      '<tr><th>결제 수단</th><td>' + esc(j.pay) + '</td><th>입금 상태</th><td>' + esc(j.paid) + '</td></tr>' +
+    '</table>' +
+    '<div class="a4-total-box"><span>합계 금액 (' + (j.vat === 'Y' ? '부가세 포함' : '면세·미부과') + ')</span>' +
+    '<span class="big">₩ ' + fmt(c.total) + ' 원</span></div>' +
+    '<table>' +
+      '<thead><tr><th>품목 / 작업 내용</th><th class="num" style="width:70px">소요시간</th><th class="num" style="width:95px">공급가액</th><th class="num" style="width:85px">부가세</th><th class="num" style="width:95px">합계</th></tr></thead>' +
+      '<tbody><tr><td>' + esc(j.service) + (j.memo ? ' (' + esc(j.memo) + ')' : '') + '</td><td class="num">' + c.hours + 'h</td>' +
+      '<td class="num">' + fmt(c.supply) + '</td><td class="num">' + fmt(c.vat) + '</td><td class="num"><strong>' + fmt(c.total) + '</strong></td></tr></tbody>' +
+    '</table>' +
+    '<div style="margin-top:16px;font-size:13px;border-top:1px solid #CBD5E1;padding-top:10px">' +
+      '<div><strong>입금 계좌:</strong> ' + esc(s.bank) + '</div>' +
+      '<div style="margin-top:4px"><strong>보증 및 안내:</strong> ' + esc(s.warranty) + '</div>' +
+      '<div style="margin-top:14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">' +
+        '<span>위 금액과 같이 ' + (docType === '견적서' ? '견적' : '작업 완료를 확인') + '합니다.</span>' +
+        '<span>고객 확인 서명: ________________ (인)</span>' +
+      '</div>' +
+    '</div>';
+}
+
+/* ── ⑤ 설정 ── */
+function fillSettings() {
+  const s = state.settings;
+  document.getElementById('sCompany').value = s.company || '';
+  document.getElementById('sOwner').value = s.owner || '';
+  document.getElementById('sPhone').value = s.phone || '';
+  document.getElementById('sEmail').value = s.email || '';
+  document.getElementById('sBank').value = s.bank || '';
+  document.getElementById('sBizNo').value = s.bizNo || '';
+  document.getElementById('sDeductCost').value = s.deductCost || 'Y';
+  document.getElementById('sWithhold').value = s.withhold || 'Y';
+  document.getElementById('sWarranty').value = s.warranty || '';
+  document.getElementById('sRegion').value = s.region || '';
+  const line = document.getElementById('storeLine');
+  if (line) line.textContent = (s.company || '내 업체') + ' · 청소·에어컨·방역 현장 견적·기사 정산 · 폰에서 바로 여는 오프라인 기록기';
+
+  const stw = document.getElementById('serviceTableWrap');
+  if (stw) stw.innerHTML = '<table><thead><tr><th>작업 유형</th><th class="num">기본가</th><th class="num">소모품비</th><th class="num">시간</th></tr></thead><tbody>' +
+    state.services.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td class="num">' + fmt(x.supply) + '원</td><td class="num">' + fmt(x.cost) + '원</td><td class="num">' + x.hours + 'h</td></tr>'; }).join('') + '</tbody></table>';
+
+  const trw = document.getElementById('techRateTableWrap');
+  if (trw) trw.innerHTML = '<table><thead><tr><th>기사명</th><th>구분</th><th class="num">인센티브율</th></tr></thead><tbody>' +
+    state.techs.map(function (t) { return '<tr><td>' + esc(t.name) + '</td><td>' + (t.isOwner ? '대표직영' : '출장기사') + '</td><td class="num">' + Math.round(t.rate * 100) + '%</td></tr>'; }).join('') + '</tbody></table>';
+}
+function saveSettings() {
+  state.settings = {
+    company: document.getElementById('sCompany').value,
+    owner: document.getElementById('sOwner').value,
+    phone: document.getElementById('sPhone').value,
+    email: document.getElementById('sEmail').value,
+    bank: document.getElementById('sBank').value,
+    bizNo: document.getElementById('sBizNo').value,
+    deductCost: document.getElementById('sDeductCost').value,
+    withhold: document.getElementById('sWithhold').value,
+    warranty: document.getElementById('sWarranty').value,
+    region: document.getElementById('sRegion').value
+  };
+  save();
+  renderAll();
+  toast('설정을 저장했습니다');
+}
+
+/* ── 내보내기 · 백업 · 초기화 ── */
+function download(name, text, mime) {
+  const blob = new Blob([text], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+function csvCell(v) { const s = String(v === null || v === undefined ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function exportCSV() {
+  const header = ['코드','작업일','현장명','작업유형','담당기사','공급가액','부가세','청구총액','소모품비','수수료','기사정산(세전)','3.3%공제','실지급액','순이익','결제수단','입금상태','비고'];
+  const rows = state.jobs.map(function (j) {
+    const c = calcJob(j);
+    return [j.id, j.date, j.client, j.service, j.tech, c.supply, c.vat, c.total, c.cost, c.fee, c.grossPay, c.tax, c.netPay, c.profit, j.pay, j.paid, j.memo || ''];
+  });
+  const lines = [header.join(',')].concat(rows.map(function (r) { return r.map(csvCell).join(','); }));
+  download('CleanField_2027_jobs_' + todayStr() + '.csv', '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+  toast('정산표 파일을 내려받았습니다');
+}
+function exportBackup() {
+  download('CleanField_2027_backup_' + todayStr() + '.json', JSON.stringify(state, null, 2), 'application/json');
+  toast('백업 파일을 내려받았습니다');
+}
+function importBackup(ev) {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = function () {
+    try {
+      const parsed = JSON.parse(r.result);
+      if (!parsed || !parsed.settings || !Array.isArray(parsed.services) || !Array.isArray(parsed.techs) || !Array.isArray(parsed.jobs)) throw new Error('bad');
+      parsed.isSample = parsed.isSample === true;
+      state = parsed;
+      armedKey = null;
+      save();
+      renderAll();
+      toast('백업 파일을 불러왔습니다');
+    } catch (e) { toast('백업 파일을 읽을 수 없습니다. 이 정산기에서 받은 백업 파일(JSON)인지 확인해 주세요'); }
+  };
+  r.readAsText(f);
+  ev.target.value = '';
+}
+function doLoadSample() {
+  state = sampleState(); save(); armedKey = null;
+  renderAll(); refreshStaticUI();
+  toast('예시 데이터를 다시 넣었습니다');
+}
+function doResetPeriod() {
+  const wasSample = state.isSample;
+  if (wasSample) {
+    state = blankState();
+  } else {
+    state.jobs = [];
+  }
+  save(); armedKey = null;
+  renderAll(); refreshStaticUI();
+  toast(wasSample ? '예시 데이터를 비웠습니다. 설정·단가표는 그대로입니다' : '작업 내역만 비웠습니다. 설정·단가표·기사 명단은 그대로입니다');
+}
+function doResetAll() {
+  state = sampleState(); save(); armedKey = null;
+  renderAll(); refreshStaticUI();
+  toast('전체 초기화했습니다. 예시 데이터 상태로 돌아왔습니다');
+}
+function doClearSample() {
+  state = blankState(); save(); armedKey = null;
+  renderAll(); refreshStaticUI();
+  toast('예시 데이터를 비웠습니다. [② 현장 작업·매출]에서 내 첫 현장을 등록해 보세요');
+}
+
+function renderAll() {
+  const mInput = document.getElementById('filterMonth');
+  if (!mInput.value) mInput.value = todayStr().slice(0, 7);
+  const jd = document.getElementById('jDate');
+  if (!jd.value) jd.value = todayStr();
+  renderSampleBanner();
+  populateSelects();
+  renderDash();
+  renderJobs();
+  renderTechs();
+  renderQuote();
+  fillSettings();
+  refreshStaticUI();
+}
+
+(function init() {
+  load();
+  renderAll();
+})();
+</script>
+</body>
+</html>
