@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>연차 계산기 · 휴가 기록장</title>
+<style>
+  :root {
+    --brand: #1E2A44; --brand-soft: #3A5A8C; --brand-dark: #121C30;
+    --accent: #B9812C; --accent-bg: #FBF0DC; --accent-line: #E5C98F;
+    --bg: #F0F3F8; --card: #FFFFFF; --text: #18233A; --muted: #5B6B84; --line: #C9D3E0;
+    --ok: #1B6B4A; --ok-bg: #E1F0E8; --warn: #7D5609; --warn-bg: #FBF0D8;
+    --danger: #A83A2E; --danger-bg: #F8E3E0;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; padding-bottom: env(safe-area-inset-bottom); }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.55;
+    -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+  header { background: var(--brand); color: #fff; padding: calc(14px + env(safe-area-inset-top)) 16px 14px; }
+  header .inner { max-width: 1040px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 20px; line-height: 1.35; letter-spacing: -0.02em; }
+  header .sub { font-size: 14px; color: #C3D0E4; margin-top: 4px; line-height: 1.45; }
+  .badge-rate { background: var(--accent); color: #fff; font-size: 13px; font-weight: 800; padding: 7px 12px; border-radius: 6px; white-space: nowrap; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 12px; }
+
+  /* 예시 데이터 안내 배너 */
+  .sample-banner { background: var(--accent-bg); border: 2px solid var(--accent-line); border-left: 7px solid var(--accent); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .sample-banner .sb-title { display: block; font-size: 18px; font-weight: 800; color: var(--warn); line-height: 1.4; }
+  .sample-banner p { margin: 6px 0 12px; font-size: 15px; color: var(--text); }
+
+  .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .tab-btn { font-family: inherit; font-size: 15px; font-weight: 800; min-height: 52px; padding: 8px 4px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--text); cursor: pointer; line-height: 1.25; }
+  .tab-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 12px; overflow: hidden; min-width: 0; }
+  .card h2 { margin: 0 0 12px; font-size: 19px; line-height: 1.35; color: var(--brand); }
+  .hint { font-size: 15px; color: var(--muted); margin: 8px 0 0; line-height: 1.55; }
+
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .grid2 > *, .grid3 > * { min-width: 0; }
+
+  label.field { display: block; font-size: 15px; font-weight: 700; color: var(--muted); min-width: 0; overflow: hidden; }
+  label.field > span { display: block; margin-bottom: 6px; line-height: 1.4; }
+
+  input[type="text"], input[type="number"], input[type="date"], input[type="time"], select, input {
+    width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box;
+    -webkit-appearance: none; appearance: none; display: block;
+    font-family: inherit; font-size: 17px; line-height: 1.35; color: var(--text);
+    min-height: 50px; padding: 10px 12px; margin: 0;
+    border: 1px solid var(--line); border-radius: 8px; background-color: #FFF9E6;
+  }
+  input[type="date"], input[type="time"] { text-align: left; }
+  input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; }
+  input[type="date"]::-webkit-datetime-edit, input[type="time"]::-webkit-datetime-edit { display: block; padding: 0; }
+  input::placeholder { color: #8A9BA1; }
+  select {
+    background-color: #fff; padding-right: 42px;
+    background-image: linear-gradient(45deg, transparent 50%, #18233A 50%), linear-gradient(135deg, #18233A 50%, transparent 50%);
+    background-position: calc(100% - 21px) center, calc(100% - 15px) center;
+    background-size: 6px 6px, 6px 6px;
+    background-repeat: no-repeat;
+  }
+  input:focus, select:focus { outline: 2px solid var(--brand-soft); outline-offset: 1px; border-color: var(--brand-soft); }
+  input.file-hidden { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; border: 0; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); }
+
+  /* 버튼 공통 — <button>과 파일 고르기 <label>이 완전히 같은 모양 */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; flex-direction: column; gap: 2px;
+    width: 100%; min-height: 50px; padding: 10px 14px; margin: 0; box-sizing: border-box;
+    font-family: inherit; font-size: 16px; font-weight: 800; line-height: 1.35; text-align: center;
+    border-radius: 8px; border: 1.5px solid var(--line); background: #fff; color: var(--text);
+    cursor: pointer; text-decoration: none; -webkit-appearance: none; appearance: none;
+  }
+  .btn .btn-main { display: block; }
+  .btn .btn-sub { display: block; font-size: 14px; font-weight: 600; color: var(--muted); line-height: 1.35; }
+  .btn-sec { border-color: var(--brand); color: var(--brand); }
+  .btn-sec .btn-sub { color: var(--brand-soft); }
+  .btn-ghost { border-color: var(--line); color: var(--text); }
+  .btn-danger { border-color: var(--danger); color: var(--danger); }
+  .btn-danger .btn-sub { color: var(--danger); opacity: .85; }
+  .btn-accent { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .btn-accent .btn-sub { color: #FFF4E6; }
+  .btn-primary { width: 100%; min-height: 56px; font-size: 18px; border: 0; background: var(--accent); color: #fff; margin-top: 12px; }
+  .btn.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .btn.armed .btn-sub { color: #FFE3DF; opacity: 1; }
+  .btn-sm { width: auto; min-height: 44px; padding: 8px 16px; font-size: 15px; flex-direction: row; }
+  .btn-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 10px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-family: inherit; font-size: 16px; font-weight: 800; color: var(--text); cursor: pointer; }
+  .chip.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .result-hero { background: var(--brand); color: #fff; border-radius: 10px; padding: 16px; margin-top: 4px; }
+  .result-hero .lbl { font-size: 14px; color: #C3D0E4; }
+  .result-hero .big { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; margin: 2px 0; }
+  .result-hero .sub { font-size: 14px; color: #D6E1F0; }
+  .pill { display: inline-block; font-size: 13px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); }
+  .pill.warn { background: var(--warn-bg); color: var(--warn); }
+  .pill.danger { background: var(--danger-bg); color: var(--danger); }
+  .pill.brand { background: var(--accent-bg); color: var(--warn); }
+  .rows { margin-top: 10px; }
+  .row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--line); font-size: 15px; }
+  .row:last-child { border-bottom: 0; }
+  .row .k { color: var(--muted); }
+  .row .v { font-weight: 800; text-align: right; }
+  .row.total .v { color: var(--brand); font-size: 17px; }
+  .list-item { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 10px; min-width: 0; overflow: hidden; }
+  .list-item .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .list-item .name { font-weight: 800; font-size: 17px; color: var(--brand); }
+  .list-item .meta { font-size: 15px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+  .list-item .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .dist-box { background: var(--accent-bg); border: 1px solid var(--accent-line); border-radius: 8px; padding: 12px; margin-top: 12px; font-size: 15px; font-weight: 800; color: var(--warn); line-height: 1.5; }
+  .note { font-size: 15px; color: var(--muted); background: var(--bg); border-radius: 8px; padding: 12px 14px; margin-top: 12px; line-height: 1.6; }
+  .dday-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .dday-box { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: #fff; min-width: 0; overflow: hidden; }
+  .dday-box .dt { font-size: 14px; font-weight: 700; color: var(--muted); }
+  .dday-box .dd { font-size: 24px; font-weight: 800; color: var(--brand); margin: 2px 0; }
+  .dday-box .dv { font-size: 14px; color: var(--text); }
+  .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--brand-dark); color: #fff;
+    padding: 13px 18px; border-radius: 10px; font-size: 15px; line-height: 1.45; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 99; max-width: calc(100vw - 32px); width: max-content; text-align: center; }
+  .toast.show { opacity: 1; }
+  footer { max-width: 1040px; margin: 0 auto; padding: 6px 14px calc(28px + env(safe-area-inset-bottom)); font-size: 14px; color: var(--muted); line-height: 1.5; }
+  @media (max-width: 640px) {
+    .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid2, .grid3 { grid-template-columns: minmax(0, 1fr); }
+    .wrap { padding: 10px; }
+    .result-hero .big { font-size: 30px; }
+    .dday-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (min-width: 720px) {
+    .btn-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="inner">
+    <div>
+      <h1>연차 계산기 · 휴가 기록장</h1>
+      <div class="sub" id="storeLine">내 연차 · 촉진 D-day · 연차수당 · 퇴사 정산</div>
+    </div>
+    <div class="badge-rate">인터넷 없이 저장 · 기기에만 보관</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- 예시 데이터 체험 안내 배너 -->
+  <div class="sample-banner" id="sampleBanner" hidden>
+    <b class="sb-title">예시 데이터 체험 중입니다</b>
+    <p id="sampleBannerNote">지금 보이는 직원 정보와 사용 기록은 실제 내 기록이 아닌 예시입니다.</p>
+    <div class="btn-row" style="margin-top:0">
+      <button type="button" class="btn btn-accent" data-twostep="clearSample"
+        data-label="내 기록으로 비우기" data-armed-label="한 번 더 누르면 예시 데이터를 모두 비웁니다"
+        onclick="twoStep('clearSample', doClearSample)">
+        <span class="btn-main">내 기록으로 비우기</span>
+        <span class="btn-sub">예시 정보·사용 기록을 모두 지우고 빈 기록장으로 시작</span>
+      </button>
+      <button type="button" class="btn btn-ghost" data-cancel-for="clearSample" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button type="button" class="tab-btn active" data-tab="calc" onclick="showTab('calc')">① 연차 계산</button>
+    <button type="button" class="tab-btn" data-tab="use" onclick="showTab('use')">② 사용 기록</button>
+    <button type="button" class="tab-btn" data-tab="dday" onclick="showTab('dday')">③ 촉진 D-day</button>
+    <button type="button" class="tab-btn" data-tab="pay" onclick="showTab('pay')">④ 수당·퇴사</button>
+    <button type="button" class="tab-btn" data-tab="settings" onclick="showTab('settings')">⑤ 설정·백업</button>
+  </div>
+
+  <!-- ① 연차 계산 -->
+  <section class="panel active" id="panel-calc">
+    <div class="card">
+      <h2>기준일 현재 내 연차</h2>
+      <div class="result-hero" id="calcHero"></div>
+      <div class="rows" id="calcRows"></div>
+      <div class="note" id="calcNote"></div>
+    </div>
+    <div class="card">
+      <h2>법 조문 요약 (근로기준법, 2026-12-10 시행 기준)</h2>
+      <div class="rows">
+        <div class="row"><span class="k">1년간 80% 이상 출근</span><span class="v">15일 (제60조 제1항)</span></div>
+        <div class="row"><span class="k">1년 미만 근로자</span><span class="v">1개월 개근 시 1일 · 최대 11일 (제60조 제2항)</span></div>
+        <div class="row"><span class="k">3년 이상 계속근로</span><span class="v">최초 1년 초과 매 2년마다 +1일 · 25일 한도 (제60조 제4항)</span></div>
+        <div class="row"><span class="k">사용기간</span><span class="v">발생일부터 1년 (1년 미만은 최초 1년 근로가 끝날 때까지) — 제60조 제7항</span></div>
+        <div class="row"><span class="k">1차 촉구 (1년 이상)</span><span class="v">사용기간이 끝나기 6개월 전 기준일부터 10일 이내 서면 촉구</span></div>
+        <div class="row"><span class="k">2차 지정통보 (1년 이상)</span><span class="v">10일 내 통보가 없으면 사용기간이 끝나기 2개월 전까지 사용자가 서면 통보</span></div>
+        <div class="row"><span class="k">1차 촉구 (1년 미만)</span><span class="v">최초 1년 근로기간이 끝나기 3개월 전 기준일부터 10일 이내 (그 후 발생한 휴가는 1개월 전 기준 5일 이내)</span></div>
+        <div class="row"><span class="k">2차 지정통보 (1년 미만)</span><span class="v">1년 근로기간이 끝나기 1개월 전까지 사용자가 서면 통보</span></div>
+      </div>
+      <p class="hint">이 계산기는 참고 도구이며 노무·법률 자문이 아닙니다. 출근율 80% 판단, 회계연도 비례 연차의 소수점 처리 등은 회사 취업규칙·판례에 따라 달라질 수 있으니 최종 확인은 노무사·고용노동부(1350) 안내를 받아 주세요.</p>
+    </div>
+  </section>
+
+  <!-- ② 사용 기록 -->
+  <section class="panel" id="panel-use">
+    <div class="card">
+      <h2>연차 사용 기록 추가</h2>
+      <label class="field"><span>구분 — 손가락 한 번으로</span></label>
+      <div class="chips" id="typeChips">
+        <button type="button" class="chip" data-type="연차" onclick="pickType('연차')">연차 (1일)</button>
+        <button type="button" class="chip" data-type="반차" onclick="pickType('반차')">반차 (0.5일)</button>
+        <button type="button" class="chip" data-type="반반차" onclick="pickType('반반차')">반반차 (0.25일)</button>
+        <button type="button" class="chip" data-type="시간차" onclick="pickType('시간차')">시간차 (시간÷8)</button>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <label class="field"><span>사용 날짜</span><input type="date" id="u_date" /></label>
+        <label class="field"><span>시간(h) — '시간차'일 때만</span><input type="number" inputmode="decimal" step="0.5" id="u_hours" placeholder="예: 2" oninput="usePreview()" onblur="usePreview()" /></label>
+      </div>
+      <label class="field" style="margin-top:12px"><span>메모 (선택)</span><input type="text" id="u_memo" value="" placeholder="예: 병원, 개인 사정" /></label>
+      <div class="dist-box" id="usePreview">구분을 고르고 날짜를 넣은 뒤 [사용 기록 저장]을 누르세요</div>
+      <button type="button" class="btn btn-primary" onclick="saveRecord()">사용 기록 저장</button>
+      <p class="hint">차감 기준: 연차 1일 · 반차 0.5일 · 반반차 0.25일 · 시간차 = 시간 ÷ 8 (1시간 0.125일 · 2시간 0.25일 · 4시간 0.5일). 이번 부여기간 밖 날짜로 적은 기록은 목록에 '기간 밖'으로 표시되고 잔여 연차에서 빠지지 않습니다.</p>
+    </div>
+    <div class="card">
+      <h2>사용 기록 <span class="pill brand" id="recCount">0건</span></h2>
+      <div id="recList"></div>
+    </div>
+  </section>
+
+  <!-- ③ 촉진 D-day -->
+  <section class="panel" id="panel-dday">
+    <div class="card">
+      <h2>연차 사용 촉진 D-day</h2>
+      <div class="dday-grid" id="ddayGrid"></div>
+      <div class="dist-box" id="ddayStatus"></div>
+      <p class="hint">1차 촉구 기준일 = 소멸일 6개월 전(1년 미만은 3개월 전) · 1차 촉구 기한 = 기준일 + 9일(기준일부터 10일 이내) · 2차 지정통보 기한 = 소멸일 2개월 전(1년 미만은 1개월 전).</p>
+    </div>
+    <div class="card">
+      <h2>보낸 날짜 기록 (기기에 저장)</h2>
+      <div class="grid2">
+        <label class="field"><span>1차 촉구서 보낸 날</span><input type="date" id="s_first" onchange="saveNoticeDates()" /></label>
+        <label class="field"><span>2차 지정통보서 보낸 날</span><input type="date" id="s_second" onchange="saveNoticeDates()" /></label>
+      </div>
+      <p class="hint">보낸 날을 넣으면 상태가 '1차 완료 · 2차 대기' 또는 '2차 통보 완료'로 바뀝니다. 날짜를 지우고 다른 곳을 누르면 지워집니다.</p>
+    </div>
+    <div class="card">
+      <h2>촉구서 보내기 전 체크리스트</h2>
+      <div class="rows">
+        <div class="row"><span class="k">1차 촉구</span><span class="v">미사용 휴가 일수를 알려 주고, 사용 시기를 정해 통보하도록 <b>서면</b>으로 촉구 (구두·문자·사내 공지 불인정)</span></div>
+        <div class="row"><span class="k">함께 알릴 것</span><span class="v">기한 안에 통보하지 않으면 사용자가 사용 시기를 정해 통보할 수 있다는 점을 함께 알려야 합니다 (엑셀 [6_A4_1차촉구서]에 문구 포함)</span></div>
+        <div class="row"><span class="k">2차 지정통보</span><span class="v">1차 촉구에도 10일 안에 통보가 없을 때만 보냅니다. 1차 촉구 없이 2차 통보만 하면 사용 촉진 효력이 인정되지 않습니다</span></div>
+        <div class="row"><span class="k">지정일에 출근하면</span><span class="v">근로자가 지정된 휴가일에 출근해 근무하면 사용 촉진 효과가 인정되지 않을 수 있습니다 (대법원 2020. 2. 27. 선고 2019다279283)</span></div>
+        <div class="row"><span class="k">증빙 보관</span><span class="v">촉구서·통보서 사본과 발송 내역(우편·전자문서 등)을 남겨 두세요</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ④ 수당·퇴사 -->
+  <section class="panel" id="panel-pay">
+    <div class="card">
+      <h2>연차수당 계산기</h2>
+      <div class="grid2">
+        <label class="field"><span>미사용 연차 일수</span><input type="number" inputmode="decimal" step="0.25" id="p_days" oninput="payPreview()" onblur="payPreview()" /></label>
+        <label class="field"><span>월 통상임금 (원)</span><input type="number" inputmode="numeric" step="1000" id="p_pay" oninput="payPreview()" onblur="payPreview()" /></label>
+        <label class="field"><span>월 소정근로시간</span><input type="number" inputmode="numeric" id="p_mhour" oninput="payPreview()" onblur="payPreview()" /></label>
+        <label class="field"><span>1일 소정근로시간</span><input type="number" inputmode="decimal" step="0.5" id="p_dhour" oninput="payPreview()" onblur="payPreview()" /></label>
+      </div>
+      <div class="dist-box" id="payPreview">일수를 넣으면 연차수당이 계산됩니다</div>
+      <p class="hint">1일 통상임금 = (월 통상임금 ÷ 월 소정근로시간) × 1일 소정근로시간. 월 통상임금은 기본급 + 매월 정기적·일률적으로 지급하는 수당을 합친 금액입니다. 주 40시간제 월 소정근로시간은 209시간이 일반적입니다.</p>
+    </div>
+    <div class="card">
+      <h2>퇴사 정산 계산기 (입사일 기준)</h2>
+      <div class="grid2">
+        <label class="field"><span>입사일</span><input type="date" id="x_hire" oninput="exitPreview()" onchange="exitPreview()" /></label>
+        <label class="field"><span>퇴사일</span><input type="date" id="x_exit" oninput="exitPreview()" onchange="exitPreview()" /></label>
+        <label class="field"><span>월 통상임금 (원)</span><input type="number" inputmode="numeric" step="1000" id="x_pay" oninput="exitPreview()" onblur="exitPreview()" /></label>
+        <label class="field"><span>이미 사용한 연차 (일)</span><input type="number" inputmode="decimal" step="0.25" id="x_used" oninput="exitPreview()" onblur="exitPreview()" /></label>
+      </div>
+      <div class="dist-box" id="exitPreview">입사일·퇴사일을 넣으면 정산 참고액이 계산됩니다</div>
+      <p class="hint">퇴사 시점까지의 발생 연차(입사일 기준)에서 사용한 연차를 뺀 미사용 연차 × 1일 통상임금(설정의 월 통상임금·소정근로시간 기준)으로 계산합니다. 회계연도 기준 회사의 중도 퇴사자는 회사 규정에 따른 비례 연차를 [이미 사용한 연차]에 조정해 넣어 확인하세요. 실제 지급 의무·금액은 노무사 등 전문가와 확인하세요.</p>
+    </div>
+  </section>
+
+  <!-- ⑤ 설정·백업 -->
+  <section class="panel" id="panel-settings">
+    <div class="card">
+      <h2>직원 정보 · 연차 기준</h2>
+      <div class="grid2">
+        <label class="field"><span>이름</span><input type="text" id="s_name" onchange="saveSettings()" /></label>
+        <label class="field"><span>부서 (선택)</span><input type="text" id="s_dept" onchange="saveSettings()" /></label>
+        <label class="field"><span>입사일</span><input type="date" id="s_hire" onchange="saveSettings()" /></label>
+        <label class="field"><span>부여방식</span>
+          <select id="s_mode" onchange="saveSettings()"><option value="입사일 기준">입사일 기준</option><option value="회계연도 기준">회계연도 기준</option></select></label>
+        <label class="field"><span>전년 출근율 80% 이상</span>
+          <select id="s_attend" onchange="saveSettings()"><option value="Y">Y — 80% 이상 (15일)</option><option value="N">N — 80% 미만 (개근월수 × 1일)</option></select></label>
+        <label class="field"><span>개근월수 (출근율 80% 미만일 때)</span><input type="number" inputmode="numeric" id="s_pm" onchange="saveSettings()" onblur="saveSettings()" /></label>
+        <label class="field"><span>월 통상임금 (원)</span><input type="number" inputmode="numeric" step="1000" id="s_pay" onchange="saveSettings()" onblur="saveSettings()" /></label>
+        <label class="field"><span>월 소정근로시간 (기본 209)</span><input type="number" inputmode="numeric" id="s_mhour" onchange="saveSettings()" onblur="saveSettings()" /></label>
+        <label class="field"><span>1일 소정근로시간 (기본 8)</span><input type="number" inputmode="decimal" step="0.5" id="s_dhour" onchange="saveSettings()" onblur="saveSettings()" /></label>
+        <label class="field"><span>기준일 (오늘 날짜)</span><input type="date" id="s_base" onchange="saveSettings()" /></label>
+        <label class="field"><span>회계연도 시작일</span><input type="date" id="s_fystart" onchange="saveSettings()" /></label>
+        <label class="field"><span>회계연도 종료일</span><input type="date" id="s_fyend" onchange="saveSettings()" /></label>
+      </div>
+      <p class="hint">숫자 칸은 지우고 새 숫자를 넣은 다음, 다른 곳을 눌러 입력을 끝내면 저장됩니다. 부여방식이 '회계연도 기준'이면 회계연도 시작일·종료일을 꼭 확인하세요. 기준일을 바꾸면 모든 계산이 새 날짜로 다시 계산됩니다.</p>
+    </div>
+    <div class="card">
+      <h2>백업 · 새해 시작</h2>
+      <div class="btn-row">
+        <button type="button" class="btn btn-sec" onclick="backupJson()">
+          <span class="btn-main">내 기록 백업 저장</span>
+          <span class="btn-sub">백업 파일(JSON) 하나로 내려받기</span>
+        </button>
+        <label class="btn btn-sec" role="button" tabindex="0">
+          <span class="btn-main">백업 불러오기</span>
+          <span class="btn-sub">이전에 받아 둔 백업 파일(JSON) 고르기</span>
+          <input type="file" id="restoreFile" class="file-hidden" accept=".json,application/json" onchange="restoreJson(event)" />
+        </label>
+        <button type="button" class="btn btn-sec" onclick="exportCsv()">
+          <span class="btn-main">사용 기록 내보내기</span>
+          <span class="btn-sub">엑셀에서 바로 열리는 표 파일(CSV)</span>
+        </button>
+        <button type="button" class="btn btn-ghost" data-twostep="loadSample"
+          data-label="예시 데이터 다시 넣기" data-armed-label="한 번 더 누르면 예시 데이터로 바뀝니다"
+          onclick="twoStep('loadSample', doLoadSample)">
+          <span class="btn-main">예시 데이터 다시 넣기</span>
+          <span class="btn-sub">가상 직원 1명(김민준)과 사용 기록으로 되돌리기 (지금 기록은 사라짐)</span>
+        </button>
+        <button type="button" class="btn btn-ghost" data-cancel-for="loadSample" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+        <button type="button" class="btn btn-ghost" data-twostep="resetYear"
+          data-label="새해·새 기준 시작" data-armed-label="한 번 더 누르면 사용 내역만 비웁니다"
+          onclick="twoStep('resetYear', doResetYear)">
+          <span class="btn-main">새해·새 기준 시작</span>
+          <span class="btn-sub">직원 명단·기준 유지, 사용 내역만 비우기</span>
+        </button>
+        <button type="button" class="btn btn-ghost" data-cancel-for="resetYear" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+        <button type="button" class="btn btn-danger" data-twostep="resetAll"
+          data-label="전체 초기화" data-armed-label="한 번 더 누르면 전부 지워집니다"
+          onclick="twoStep('resetAll', doResetAll)">
+          <span class="btn-main">전체 초기화</span>
+          <span class="btn-sub">정보·기준·기록 모두 지우고 예시 상태로 돌아가기</span>
+        </button>
+        <button type="button" class="btn btn-danger" data-cancel-for="resetAll" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+      </div>
+      <div class="note">
+        기록은 인터넷 서버가 아니라 <b>이 기기의 브라우저 저장 공간(localStorage)</b>에만 저장됩니다. 폰을 바꾸기 전에는 꼭 [내 기록 백업 저장]으로 백업 파일을 받아 두세요.
+        백업 파일을 옮길 때는 카카오톡에서 바로 누르지 말고 폰에 저장한 뒤, 이 화면의 [백업 불러오기]로 골라 주세요. 내보낸 표 파일(CSV)은 한글이 깨지지 않게 저장(UTF-8)도 함께 들어갑니다.
+        [새해·새 기준 시작]은 이름·입사일·통상임금·기준은 그대로 두고 사용 기록과 보낸 날짜만 비웁니다. 새해에는 [기준일]을 새 날짜로 바꾸고 회계연도 날짜도 새해로 고치세요.
+      </div>
+    </div>
+    <div class="card">
+      <h2>참고 기준 · 지원 범위</h2>
+      <div class="note" style="margin-top:0">
+        이 계산기는 연차 발생·사용·촉진 기한·연차수당을 정리하도록 돕는 참고 도구이며 노무·법률 자문이 아닙니다. 근로기준법 제60조·제61조(2026-12-10 시행)와 통상임금 계산 방식을 기준으로 했으며, 출근율 판단·비례 연차 소수점 처리·통상임금 범위는 회사 취업규칙과 판례에 따라 달라질 수 있습니다. 최종 확인은 노무사·고용노동부(1350) 안내를 받아 주세요.
+        개정판 안내: 구매 후 1년 이내 법정 요율·제도 변경으로 개정판이 나오는 경우 1회 무료
+        업데이트(요청 시 크몽 메시지로 발송 / 개인 맞춤 수정·신규 기능 추가 제외). 발송 후 7일(구매 확정 전) 이내 오류 수정을 지원합니다.
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  SmartSheet616 · 연차·휴가·연차촉진·연차수당 키트 · 인터넷 없이 작동하며 기록은 내 기기에만 저장됩니다.
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const STORE_KEY = 'annual_leave_kit_v2';
+const SAMPLE = {"isSample": true, "settings": {"name": "김민준", "dept": "개발팀", "hire": "2019-03-04", "mode": "입사일 기준", "attend": "Y", "pm": null, "pay": 4200000, "mhour": 209, "dhour": 8, "base": "2026-12-31", "fyStart": "2026-01-01", "fyEnd": "2026-12-31", "firstDate": "2026-09-05", "secondDate": ""}, "records": [{"id": 1, "date": "2026-03-13", "type": "연차", "hours": null, "memo": ""}, {"id": 2, "date": "2026-04-10", "type": "연차", "hours": null, "memo": ""}, {"id": 3, "date": "2026-04-27", "type": "연차", "hours": null, "memo": ""}, {"id": 4, "date": "2026-05-04", "type": "연차", "hours": null, "memo": ""}, {"id": 5, "date": "2026-05-22", "type": "반차", "hours": null, "memo": ""}, {"id": 6, "date": "2026-06-11", "type": "연차", "hours": null, "memo": ""}, {"id": 7, "date": "2026-06-26", "type": "반차", "hours": null, "memo": ""}, {"id": 8, "date": "2026-07-15", "type": "연차", "hours": null, "memo": ""}, {"id": 9, "date": "2026-08-07", "type": "연차", "hours": null, "memo": ""}, {"id": 10, "date": "2026-09-11", "type": "연차", "hours": null, "memo": ""}, {"id": 11, "date": "2026-10-16", "type": "연차", "hours": null, "memo": ""}, {"id": 12, "date": "2026-10-19", "type": "반차", "hours": null, "memo": ""}, {"id": 13, "date": "2026-11-13", "type": "연차", "hours": null, "memo": ""}, {"id": 14, "date": "2026-11-20", "type": "시간차", "hours": 2, "memo": ""}, {"id": 15, "date": "2026-11-27", "type": "반차", "hours": null, "memo": ""}, {"id": 16, "date": "2026-12-04", "type": "반반차", "hours": null, "memo": ""}, {"id": 17, "date": "2026-12-18", "type": "연차", "hours": null, "memo": ""}, {"id": 18, "date": "2026-12-22", "type": "연차", "hours": null, "memo": ""}]};
+
+let state = null;
+let selType = '';
+let armedKey = null;
+let toastTimer = null;
+
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function sampleState() { const s = clone(SAMPLE); s.isSample = true; return s; }
+function blankState() {
+  const y = new Date().getFullYear();
+  return {
+    isSample: false,
+    settings: { name: '', dept: '', hire: '', mode: '입사일 기준', attend: 'Y', pm: null, pay: null, mhour: 209, dhour: 8,
+      base: todayStr(), fyStart: y + '-01-01', fyEnd: y + '-12-31', firstDate: '', secondDate: '' },
+    records: []
+  };
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s && s.settings && Array.isArray(s.records)) {
+        if (typeof s.isSample !== 'boolean') s.isSample = false;
+        state = s; return;
+      }
+    }
+  } catch (e) {}
+  state = sampleState();
+}
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  if (toastTimer && typeof clearTimeout === 'function') { try { clearTimeout(toastTimer); } catch (e) {} }
+  toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+}
+function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function pad2(n) { return String(n).padStart(2, '0'); }
+function dateStr(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function parseDate(s) {
+  if (!s) return null;
+  const p = String(s).split('-');
+  if (p.length !== 3) return null;
+  const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  return isNaN(d.getTime()) ? null : d;
+}
+function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+function daysBetween(a, b) { const x = new Date(a.getFullYear(), a.getMonth(), a.getDate()); const y = new Date(b.getFullYear(), b.getMonth(), b.getDate()); return Math.round((y - x) / 86400000); }
+function edate(d, months) {
+  const total = d.getMonth() + months;
+  const ny = d.getFullYear() + Math.floor(total / 12);
+  const nm = ((total % 12) + 12) % 12;
+  const last = new Date(ny, nm + 1, 0).getDate();
+  return new Date(ny, nm, Math.min(d.getDate(), last));
+}
+function datedifY(start, end) {
+  if (end < start) return 0;
+  let y = end.getFullYear() - start.getFullYear();
+  let m = end.getMonth() - start.getMonth();
+  let dd = end.getDate() - start.getDate();
+  if (dd < 0) m -= 1;
+  if (m < 0) { y -= 1; }
+  return Math.max(0, y);
+}
+function datedifM(start, end) {
+  if (end < start) return 0;
+  let y = end.getFullYear() - start.getFullYear();
+  let m = end.getMonth() - start.getMonth();
+  let dd = end.getDate() - start.getDate();
+  if (dd < 0) m -= 1;
+  let tot = y * 12 + m;
+  if (tot < 0) tot = 0;
+  return tot;
+}
+function fmtDate(d) { return d ? (d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate())) : '-'; }
+function fmtDay(n) { const v = Math.round(Number(n) * 100) / 100; return (Math.round(v * 100) % 10 === 0 ? String(Math.round(v * 10) / 10) : String(v)); }
+function won(n) { const v = Math.round(Number(n) || 0); return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '원'; }
+function numOrNull(id) {
+  const el = document.getElementById(id);
+  if (!el) return null;
+  const raw = String(el.value === null || el.value === undefined ? '' : el.value).trim().replace(/,/g, '');
+  if (raw === '') return null;
+  const v = parseFloat(raw);
+  return isFinite(v) ? v : null;
+}
+
+/* ── 핵심 계산 (엑셀 3_연차대장과 같은 규칙) ── */
+function recDays(r) {
+  if (r.type === '연차') return 1;
+  if (r.type === '반차') return 0.5;
+  if (r.type === '반반차') return 0.25;
+  if (r.type === '시간차') return (Number(r.hours) || 0) / 8;
+  return 0;
+}
+function compute(baseOverride) {
+  const s = state.settings;
+  if (!s.hire) return null;
+  const hire = parseDate(s.hire); if (!hire) return null;
+  const base = baseOverride || parseDate(s.base || todayStr()); if (!base) return null;
+  const mode = s.mode || '입사일 기준';
+  const under1 = base < edate(hire, 12);
+  const gy = datedifY(hire, base);
+  const fys = parseDate(s.fyStart || (base.getFullYear() + '-01-01'));
+  const fye = parseDate(s.fyEnd || (base.getFullYear() + '-12-31'));
+  let start, end;
+  if (under1) { start = hire; end = addDays(edate(hire, 12), -1); }
+  else if (mode === '회계연도 기준' && fys && fye) { start = fys; end = fye; }
+  else { start = edate(hire, 12 * gy); end = addDays(edate(start, 12), -1); }
+  let acc;
+  if (s.attend === 'N') acc = Math.min(11, Number(s.pm) || 0);
+  else if (under1) acc = Math.min(11, Math.max(0, datedifM(hire, base)));
+  else if (mode === '회계연도 기준' && fys && fye) {
+    if (hire <= fys) { const yy = datedifY(hire, fys); acc = Math.min(25, 15 + (yy >= 3 ? Math.floor((yy - 1) / 2) : 0)); }
+    else { acc = Math.min(25, Math.round(15 * (daysBetween(hire, fye) + 1) / (daysBetween(fys, fye) + 1) * 10) / 10); }
+  } else { acc = Math.min(25, 15 + (gy >= 3 ? Math.floor((gy - 1) / 2) : 0)); }
+  let used = 0, inCnt = 0, outCnt = 0;
+  for (let i = 0; i < state.records.length; i++) {
+    const r = state.records[i];
+    const d = parseDate(r.date);
+    if (!d) continue;
+    if (d >= start && d <= end) { used += recDays(r); inCnt++; } else outCnt++;
+  }
+  used = Math.round(used * 100) / 100;
+  acc = Math.round(acc * 100) / 100;
+  const remain = Math.round((acc - used) * 100) / 100;
+  const m1 = edate(end, under1 ? -3 : -6);
+  const n1 = addDays(m1, 9);
+  const p2 = edate(end, under1 ? -1 : -2);
+  let status;
+  if (remain < 0) status = '초과 사용 확인';
+  else if (remain === 0) status = '사용 완료';
+  else if (s.secondDate) status = '2차 통보 완료';
+  else if (base > end) status = '기간 만료 확인';
+  else if (s.firstDate) status = (base > p2) ? '2차 통보 지연' : '1차 완료 · 2차 대기';
+  else if (base >= m1) {
+    if (base <= n1) status = '1차 촉구 시기';
+    else if (base <= p2) status = '2차 지정통보 시기';
+    else status = '소멸 임박';
+  } else status = '여유';
+  const mh = Number(s.mhour) || 209, dh = Number(s.dhour) || 8;
+  const dayPay = (Number(s.pay) || 0) / mh * dh;
+  const money = remain > 0 ? Math.round(remain * dayPay) : 0;
+  return { hire: hire, base: base, under1: under1, gy: gy, start: start, end: end, acc: acc, used: used, remain: remain,
+    m1: m1, n1: n1, p2: p2, status: status, dayPay: dayPay, money: money, inCnt: inCnt, outCnt: outCnt,
+    dEnd: daysBetween(base, end), dM1: daysBetween(base, m1), dN1: daysBetween(base, n1), dP2: daysBetween(base, p2) };
+}
+function statusPill(st) {
+  if (st === '소멸 임박' || st === '2차 통보 지연' || st === '초과 사용 확인' || st === '기간 만료 확인') return 'danger';
+  if (st === '1차 촉구 시기' || st === '2차 지정통보 시기') return 'warn';
+  if (st === '사용 완료' || st === '여유' || st === '2차 통보 완료') return 'ok';
+  return 'brand';
+}
+function ddayText(n) { if (n === 0) return 'D-0 (오늘)'; return n > 0 ? ('D-' + n) : ('D+' + Math.abs(n) + ' 지남'); }
+
+/* ── 탭 ── */
+function showTab(name) {
+  if (armedKey) { armedKey = null; refreshStaticUI(); renderRecords(); }
+  const panels = document.querySelectorAll('.panel');
+  for (let i = 0; i < panels.length; i++) panels[i].classList.toggle('active', panels[i].id === 'panel-' + name);
+  const btns = document.querySelectorAll('.tab-btn');
+  for (let i = 0; i < btns.length; i++) btns[i].classList.toggle('active', btns[i].getAttribute('data-tab') === name);
+}
+
+/* ── 2단계 확인(인라인) · 토스트 · 예시 배너 ── */
+function twoStep(key, fn) {
+  if (armedKey !== key) {
+    armedKey = key;
+    renderRecords();
+    refreshStaticUI();
+    toast('한 번 더 누르면 실행됩니다. [취소]를 누르면 그만둡니다');
+    return;
+  }
+  armedKey = null;
+  refreshStaticUI();
+  fn();
+}
+function cancelArmed() {
+  if (!armedKey) return;
+  armedKey = null;
+  renderRecords();
+  refreshStaticUI();
+  toast('취소했습니다');
+}
+function refreshStaticUI() {
+  const btns = document.querySelectorAll('[data-twostep]');
+  for (let i = 0; i < btns.length; i++) {
+    const b = btns[i];
+    const key = b.getAttribute('data-twostep');
+    const on = armedKey === key;
+    b.classList.toggle('armed', on);
+    const main = (typeof b.querySelector === 'function') ? b.querySelector('.btn-main') : null;
+    if (main) main.textContent = on ? b.getAttribute('data-armed-label') : b.getAttribute('data-label');
+  }
+  const cancels = document.querySelectorAll('[data-cancel-for]');
+  for (let i = 0; i < cancels.length; i++) cancels[i].hidden = armedKey !== cancels[i].getAttribute('data-cancel-for');
+  renderSampleBannerNote();
+}
+function renderSampleBannerNote() {
+  const note = document.getElementById('sampleBannerNote');
+  if (!note || !state || !state.isSample) return;
+  const n = state.records.length;
+  if (armedKey === 'clearSample') {
+    note.textContent = '정말 비울까요? 예시 직원 정보와 사용 기록 ' + n + '건이 모두 지워지고 빈 기록장이 됩니다. [취소 — 그만두기]를 누르면 그대로 남습니다.';
+  } else {
+    note.textContent = '지금 보이는 직원(김민준) 정보와 사용 기록 ' + n + '건은 실제 기록이 아닌 예시입니다. 내 정보를 입력하거나 [내 기록으로 비우기]를 누르면 예시가 사라지고 내 기록만 남습니다.';
+  }
+}
+function renderSampleBanner() {
+  const b = document.getElementById('sampleBanner');
+  if (!b) return;
+  const on = !!(state && state.isSample);
+  b.hidden = !on;
+  if (on) renderSampleBannerNote();
+}
+
+/* ── ① 연차 계산 ── */
+function rowHtml(k, v, cls) { return '<div class="row ' + (cls || '') + '"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>'; }
+function renderCalc() {
+  const c = compute();
+  const hero = document.getElementById('calcHero');
+  const rows = document.getElementById('calcRows');
+  const note = document.getElementById('calcNote');
+  if (!c) {
+    hero.innerHTML = '<div class="lbl">잔여 연차</div><div class="big">-</div><div class="sub">[⑤ 설정·백업]에서 입사일을 먼저 넣어 주세요</div>';
+    rows.innerHTML = '';
+    note.textContent = '입사일을 넣으면 부여기간·발생 연차·촉구 기한·연차수당이 저절로 계산됩니다.';
+    return;
+  }
+  hero.innerHTML = '<div class="lbl">기준일 ' + fmtDate(c.base) + ' 현재 잔여 연차</div>' +
+    '<div class="big">' + fmtDay(c.remain) + '일</div>' +
+    '<div class="sub">발생 ' + fmtDay(c.acc) + '일 − 사용 ' + fmtDay(c.used) + '일 · ' + (c.under1 ? '입사 1년 미만' : '근속 ' + c.gy + '년') + ' · <span class="pill ' + statusPill(c.status) + '">' + esc(c.status) + '</span></div>';
+  rows.innerHTML =
+    rowHtml('부여기간', fmtDate(c.start) + ' ~ ' + fmtDate(c.end), '') +
+    rowHtml('발생 연차', fmtDay(c.acc) + '일', '') +
+    rowHtml('사용 연차', fmtDay(c.used) + '일', '') +
+    rowHtml('남은 연차', fmtDay(c.remain) + '일', 'total') +
+    rowHtml('소멸일', fmtDate(c.end) + ' (' + ddayText(c.dEnd) + ')', '') +
+    rowHtml('1차 촉구 기준일', fmtDate(c.m1) + ' (' + ddayText(c.dM1) + ')', '') +
+    rowHtml('1차 촉구 기한', fmtDate(c.n1) + ' (' + ddayText(c.dN1) + ')', '') +
+    rowHtml('2차 지정통보 기한', fmtDate(c.p2) + ' (' + ddayText(c.dP2) + ')', '') +
+    rowHtml('예상 연차수당', won(c.money), 'total');
+  let msg = '';
+  if (c.status === '여유') msg = '아직 촉구 시기가 아닙니다. 1차 촉구 기준일은 ' + fmtDate(c.m1) + '입니다.';
+  else if (c.status === '1차 촉구 시기') msg = '지금이 1차 촉구 시기입니다. 촉구 기준일은 ' + fmtDate(c.m1) + ', 기한은 ' + fmtDate(c.n1) + '입니다. 엑셀의 1차 촉구서에 이 내용이 자동으로 들어갑니다.';
+  else if (c.status === '2차 지정통보 시기') msg = '1차 촉구 후 10일 안에 사용 시기를 통보하지 않았습니다. ' + fmtDate(c.p2) + '까지 사용 시기를 지정해 서면으로 통보할 수 있습니다.';
+  else if (c.status === '소멸 임박') msg = '2차 지정통보 기한이 지났습니다. 소멸일까지 ' + ddayText(c.dEnd) + ' 남았습니다. 엑셀의 2차 지정통보서와 미사용 연차수당을 확인하세요.';
+  else if (c.status === '1차 완료 · 2차 대기') msg = '1차 촉구서를 보냈습니다(' + esc(state.settings.firstDate) + '). 2차 지정통보 기한은 ' + fmtDate(c.p2) + '입니다.';
+  else if (c.status === '2차 통보 완료') msg = '2차 지정통보서를 보냈습니다(' + esc(state.settings.secondDate) + '). 지정한 날에 실제로 휴가를 쓰도록 확인해 주세요.';
+  else if (c.status === '사용 완료') msg = '발생한 연차를 모두 사용했습니다.';
+  else if (c.status === '초과 사용 확인') msg = '발생 연차보다 사용 일수가 많습니다. 기록 날짜와 구분을 확인하세요.';
+  else if (c.status === '2차 통보 지연') msg = '2차 지정통보 기한이 지났습니다. 촉구 절차를 다시 확인하세요.';
+  else if (c.status === '기간 만료 확인') msg = '부여기간이 지났습니다. [⑤ 설정·백업]의 기준일을 오늘 날짜로 바꾸세요.';
+  note.textContent = msg;
+  const line = document.getElementById('storeLine');
+  if (line) line.textContent = (state.settings.name || '내 이름') + ' · ' + fmtDate(c.base) + ' 기준 · ' + fmtDay(c.remain) + '일 남음 · 폰에서 바로 여는 오프라인 계산기';
+}
+
+/* ── ② 사용 기록 ── */
+function pickType(t) {
+  selType = (selType === t) ? '' : t;
+  syncTypeChips();
+  usePreview();
+}
+function syncTypeChips() {
+  const chips = document.querySelectorAll('#typeChips .chip');
+  for (let i = 0; i < chips.length; i++) chips[i].classList.toggle('on', chips[i].getAttribute('data-type') === selType);
+}
+function usePreview() {
+  const box = document.getElementById('usePreview');
+  if (!selType) { box.textContent = '구분을 고르고 날짜를 넣은 뒤 [사용 기록 저장]을 누르세요'; return; }
+  const hrs = numOrNull('u_hours');
+  let days = 0;
+  if (selType === '연차') days = 1;
+  else if (selType === '반차') days = 0.5;
+  else if (selType === '반반차') days = 0.25;
+  else if (selType === '시간차') days = (hrs === null) ? 0 : hrs / 8;
+  if (selType === '시간차' && (hrs === null || hrs <= 0)) { box.textContent = '시간차는 시간(h)을 넣어 주세요 (1시간 0.125일 · 2시간 0.25일 · 4시간 0.5일)'; return; }
+  const d = document.getElementById('u_date').value || todayStr();
+  box.textContent = d + ' · ' + selType + (selType === '시간차' ? ' ' + hrs + '시간' : '') + ' → ' + fmtDay(days) + '일 차감';
+}
+function saveRecord() {
+  if (!selType) { toast('구분을 한 번 눌러 주세요 (연차/반차/반반차/시간차)'); return; }
+  const d = document.getElementById('u_date').value || todayStr();
+  const hrs = numOrNull('u_hours');
+  if (selType === '시간차' && (hrs === null || hrs <= 0)) { toast('시간차는 시간(h)을 입력해 주세요'); return; }
+  const nextId = state.records.reduce(function (m, r) { return Math.max(m, Number(r.id) || 0); }, 0) + 1;
+  state.records.push({ id: nextId, date: d, type: selType, hours: (selType === '시간차') ? hrs : null, memo: document.getElementById('u_memo').value.trim() });
+  save();
+  document.getElementById('u_hours').value = '';
+  document.getElementById('u_memo').value = '';
+  selType = '';
+  syncTypeChips();
+  usePreview();
+  renderRecords();
+  renderCalc();
+  renderDday();
+  toast('사용 기록을 저장했습니다');
+}
+function delRecord(id) {
+  const key = 'rec:' + id;
+  if (armedKey !== key) { armedKey = key; renderRecords(); toast('한 번 더 누르면 삭제됩니다'); return; }
+  armedKey = null;
+  state.records = state.records.filter(function (r) { return Number(r.id) !== Number(id); });
+  save();
+  renderRecords(); renderCalc(); renderDday();
+  toast('사용 기록을 삭제했습니다');
+}
+function renderRecords() {
+  const c = compute();
+  const box = document.getElementById('recList');
+  const cnt = document.getElementById('recCount');
+  if (cnt) cnt.textContent = state.records.length + '건';
+  if (!box) return;
+  const list = state.records.slice().sort(function (a, b) { return (a.date < b.date ? 1 : (a.date > b.date ? -1 : (Number(b.id) - Number(a.id)))); });
+  if (!list.length) { box.innerHTML = '<p class="hint">아직 기록이 없습니다. 위에서 첫 사용 기록을 넣어 보세요.</p>'; return; }
+  let html = '';
+  for (let i = 0; i < list.length && i < 60; i++) {
+    const r = list[i];
+    let inside = true;
+    if (c) { const d = parseDate(r.date); inside = !!(d && d >= c.start && d <= c.end); }
+    const armed = armedKey === 'rec:' + r.id;
+    html += '<div class="list-item"><div class="top"><span class="name">' + esc(r.date) + ' · ' + esc(r.type) + (r.type === '시간차' ? ' ' + fmtDay(r.hours) + '시간' : '') + '</span>' +
+      '<span class="pill ' + (inside ? 'brand' : 'warn') + '">' + fmtDay(recDays(r)) + '일' + (inside ? '' : ' · 기간 밖') + '</span></div>' +
+      (r.memo ? '<div class="meta">' + esc(r.memo) + '</div>' : '') +
+      '<div class="acts"><button type="button" class="btn btn-sm btn-danger' + (armed ? ' armed' : '') + '" onclick="delRecord(' + r.id + ')">' + (armed ? '한 번 더 누르면 삭제' : '삭제') + '</button>' +
+      (armed ? '<button type="button" class="btn btn-sm btn-ghost" onclick="cancelArmed()">취소</button>' : '') + '</div></div>';
+  }
+  box.innerHTML = html;
+}
+
+/* ── ③ 촉진 D-day ── */
+function renderDday() {
+  const c = compute();
+  const grid = document.getElementById('ddayGrid');
+  const st = document.getElementById('ddayStatus');
+  if (!grid) return;
+  if (!c) { grid.innerHTML = ''; st.textContent = '입사일을 먼저 넣어 주세요 ([⑤ 설정·백업])'; return; }
+  const boxes = [
+    ['1차 촉구 기준일', fmtDate(c.m1), 'ddayText', c.dM1],
+    ['1차 촉구 기한', fmtDate(c.n1), 'ddayText', c.dN1],
+    ['2차 지정통보 기한', fmtDate(c.p2), 'ddayText', c.dP2],
+    ['연차 소멸일', fmtDate(c.end), 'ddayText', c.dEnd]
+  ];
+  let html = '';
+  for (let i = 0; i < boxes.length; i++) {
+    const n = boxes[i][3];
+    const col = (n < 0) ? 'var(--danger)' : (n <= 14 ? 'var(--warn)' : 'var(--brand)');
+    html += '<div class="dday-box"><div class="dt">' + boxes[i][0] + '</div><div class="dd" style="color:' + col + '">' + ddayText(n) + '</div><div class="dv">' + boxes[i][1] + '</div></div>';
+  }
+  grid.innerHTML = html;
+  st.textContent = '현재 상태: ' + c.status + ' — ' + (c.under1 ? '입사 1년 미만(월차)' : '근속 ' + c.gy + '년') + ' · 미사용 ' + fmtDay(c.remain) + '일';
+  const f = document.getElementById('s_first');
+  const se = document.getElementById('s_second');
+  if (f && document.activeElement !== f) f.value = state.settings.firstDate || '';
+  if (se && document.activeElement !== se) se.value = state.settings.secondDate || '';
+}
+
+/* ── ④ 수당·퇴사 ── */
+function payPreview() {
+  const box = document.getElementById('payPreview');
+  const days = numOrNull('p_days');
+  const pay = numOrNull('p_pay');
+  const mh = numOrNull('p_mhour');
+  const dh = numOrNull('p_dhour');
+  if (days === null || pay === null || !mh || !dh) { box.textContent = '미사용 연차 일수와 월 통상임금을 넣으면 연차수당이 계산됩니다'; return; }
+  const hourPay = pay / mh;
+  const dayPay = hourPay * dh;
+  const total = days * dayPay;
+  box.textContent = '1일 통상임금 ' + won(dayPay) + ' × ' + fmtDay(days) + '일 = 연차수당 ' + won(total);
+}
+function exitPreview() {
+  const box = document.getElementById('exitPreview');
+  const hire = parseDate(document.getElementById('x_hire').value);
+  const exit = parseDate(document.getElementById('x_exit').value);
+  if (!hire || !exit || exit < hire) { box.textContent = '입사일과 퇴사일을 넣으면 정산 참고액이 계산됩니다'; return; }
+  const pay = numOrNull('x_pay') || (Number(state.settings.pay) || 0);
+  const used = numOrNull('x_used') || 0;
+  const gy = datedifY(hire, exit);
+  let acc;
+  if (gy < 1) acc = Math.min(11, Math.max(0, datedifM(hire, exit)));
+  else acc = Math.min(25, 15 + (gy >= 3 ? Math.floor((gy - 1) / 2) : 0));
+  const remain = Math.max(0, acc - used);
+  const mh = Number(state.settings.mhour) || 209, dh = Number(state.settings.dhour) || 8;
+  const dayPay = pay / mh * dh;
+  box.textContent = '근속 ' + gy + '년 · 발생 ' + fmtDay(acc) + '일 − 사용 ' + fmtDay(used) + '일 = 미사용 ' + fmtDay(remain) + '일 · 1일 통상임금 ' + won(dayPay) + ' → 정산 참고액 ' + won(remain * dayPay);
+}
+
+/* ── CSV / 백업 파일 ── */
+function download(name, text, mime) {
+  const blob = new Blob([text], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+function csvCell(v) { const s = String(v === null || v === undefined ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function exportCsv() {
+  const head = ['순번', '사용 날짜', '구분', '시간(h)', '차감 일수', '부여기간 안 여부', '메모'];
+  const c = compute();
+  const lines = [head.join(',')];
+  const list = state.records.slice().sort(function (a, b) { return (a.date < b.date ? -1 : (a.date > b.date ? 1 : Number(a.id) - Number(b.id))); });
+  for (let i = 0; i < list.length; i++) {
+    const r = list[i];
+    let inside = '';
+    if (c) { const d = parseDate(r.date); inside = (d && d >= c.start && d <= c.end) ? 'Y' : 'N'; }
+    lines.push([i + 1, r.date, r.type, r.hours || '', recDays(r), inside, r.memo].map(csvCell).join(','));
+  }
+  download('annual_leave_usage_' + todayStr() + '.csv', '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+  toast('사용 기록 표 파일을 내려받았습니다');
+}
+function backupJson() {
+  download('annual_leave_backup_' + todayStr() + '.json', JSON.stringify(state, null, 2), 'application/json');
+  toast('백업 파일을 내려받았습니다');
+}
+function restoreJson(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function () {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!data || !data.settings || !Array.isArray(data.records)) throw new Error('bad');
+      data.isSample = data.isSample === true;
+      if (!data.settings.mhour) data.settings.mhour = 209;
+      if (!data.settings.dhour) data.settings.dhour = 8;
+      state = data;
+      armedKey = null;
+      save(); renderAll(); toast('백업 파일을 불러왔습니다');
+    } catch (e) { toast('백업 파일을 읽을 수 없습니다. 이 계산기에서 받은 백업 파일(JSON)인지 확인해 주세요'); }
+  };
+  reader.readAsText(file);
+  ev.target.value = '';
+}
+
+/* ── ⑤ 설정 ── */
+function fillSettings() {
+  const s = state.settings;
+  document.getElementById('s_name').value = s.name || '';
+  document.getElementById('s_dept').value = s.dept || '';
+  document.getElementById('s_hire').value = s.hire || '';
+  document.getElementById('s_mode').value = s.mode || '입사일 기준';
+  document.getElementById('s_attend').value = s.attend || 'Y';
+  document.getElementById('s_pm').value = (s.pm === null || s.pm === undefined) ? '' : s.pm;
+  document.getElementById('s_pay').value = (s.pay === null || s.pay === undefined) ? '' : s.pay;
+  document.getElementById('s_mhour').value = (s.mhour === null || s.mhour === undefined) ? 209 : s.mhour;
+  document.getElementById('s_dhour').value = (s.dhour === null || s.dhour === undefined) ? 8 : s.dhour;
+  document.getElementById('s_base').value = s.base || todayStr();
+  document.getElementById('s_fystart').value = s.fyStart || '';
+  document.getElementById('s_fyend').value = s.fyEnd || '';
+  if (document.getElementById('x_hire') && !document.getElementById('x_hire').value) document.getElementById('x_hire').value = s.hire || '';
+  if (document.getElementById('x_pay') && !document.getElementById('x_pay').value) document.getElementById('x_pay').value = (s.pay === null || s.pay === undefined) ? '' : s.pay;
+  if (document.getElementById('p_pay') && !document.getElementById('p_pay').value) document.getElementById('p_pay').value = (s.pay === null || s.pay === undefined) ? '' : s.pay;
+  if (document.getElementById('p_mhour') && !document.getElementById('p_mhour').value) document.getElementById('p_mhour').value = (s.mhour === null || s.mhour === undefined) ? 209 : s.mhour;
+  if (document.getElementById('p_dhour') && !document.getElementById('p_dhour').value) document.getElementById('p_dhour').value = (s.dhour === null || s.dhour === undefined) ? 8 : s.dhour;
+}
+/* 숫자 칸은 입력 중(빈 칸 포함) 절대 건드리지 않고, 입력을 끝낸 뒤(onchange/onblur)에만 숫자로 바꿔 저장 */
+function readNumField(id, fallback) {
+  const el = document.getElementById(id);
+  const raw = String(el.value === null || el.value === undefined ? '' : el.value).trim().replace(/,/g, '');
+  if (raw === '') { el.value = fallback; return fallback; }
+  const v = parseFloat(raw);
+  if (!isFinite(v) || v < 0) { el.value = fallback; return fallback; }
+  if (raw !== String(v)) el.value = v;
+  return v;
+}
+function saveSettings() {
+  if (!state || !state.settings) return;
+  const s = state.settings;
+  s.name = document.getElementById('s_name').value.trim();
+  s.dept = document.getElementById('s_dept').value.trim();
+  s.hire = document.getElementById('s_hire').value || '';
+  s.mode = document.getElementById('s_mode').value || '입사일 기준';
+  s.attend = document.getElementById('s_attend').value || 'Y';
+  const pmRaw = String(document.getElementById('s_pm').value || '').trim();
+  s.pm = (pmRaw === '') ? null : (isFinite(parseFloat(pmRaw)) ? parseFloat(pmRaw) : null);
+  const payRaw = String(document.getElementById('s_pay').value || '').trim();
+  s.pay = (payRaw === '') ? null : (isFinite(parseFloat(payRaw)) ? parseFloat(payRaw) : null);
+  s.mhour = readNumField('s_mhour', 209);
+  s.dhour = readNumField('s_dhour', 8);
+  s.base = document.getElementById('s_base').value || todayStr();
+  s.fyStart = document.getElementById('s_fystart').value || '';
+  s.fyEnd = document.getElementById('s_fyend').value || '';
+  save();
+  renderCalc(); renderDday(); renderRecords(); usePreview(); exitPreview();
+}
+function saveNoticeDates() {
+  state.settings.firstDate = document.getElementById('s_first').value || '';
+  state.settings.secondDate = document.getElementById('s_second').value || '';
+  if (state.isSample) state.isSample = true;
+  save();
+  renderCalc(); renderDday();
+  toast('보낸 날짜를 저장했습니다');
+}
+function doLoadSample() {
+  state = sampleState(); save();
+  selType = ''; syncTypeChips();
+  document.getElementById('x_exit').value = '';
+  renderAll();
+  toast('예시 데이터를 다시 넣었습니다');
+}
+function doResetYear() {
+  state.records = [];
+  state.settings.firstDate = '';
+  state.settings.secondDate = '';
+  state.isSample = false;
+  save();
+  renderAll();
+  toast('사용 내역만 비웠습니다. 직원 정보·기준은 그대로입니다');
+}
+function doResetAll() {
+  state = sampleState(); save();
+  selType = ''; syncTypeChips();
+  document.getElementById('x_exit').value = '';
+  document.getElementById('x_hire').value = '';
+  renderAll();
+  toast('전체 초기화했습니다. 예시 데이터 상태로 돌아왔습니다');
+}
+function doClearSample() {
+  state = blankState(); save();
+  selType = ''; syncTypeChips();
+  document.getElementById('x_exit').value = '';
+  document.getElementById('x_hire').value = '';
+  renderAll();
+  toast('예시 데이터를 비웠습니다. [⑤ 설정·백업]에서 내 입사일을 넣어 보세요');
+}
+
+function renderAll() {
+  renderSampleBanner();
+  fillSettings();
+  syncTypeChips();
+  renderCalc();
+  renderRecords();
+  renderDday();
+  usePreview();
+  payPreview();
+  exitPreview();
+  refreshStaticUI();
+}
+
+(function init() {
+  load();
+  document.getElementById('u_date').value = todayStr();
+  renderAll();
+})();
+</script>
+</body>
+</html>
