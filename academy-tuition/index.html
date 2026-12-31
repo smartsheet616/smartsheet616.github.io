@@ -1,0 +1,1267 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>학원 수강료·강사료 정산 계산기</title>
+<style>
+  :root {
+    --brand: #1E3D36; --brand-soft: #2F7D5F; --brand-dark: #102420;
+    --accent: #2F9E76; --accent-bg: #E4F3EC; --accent-line: #9FD3BC;
+    --bg: #EEF4F1; --card: #FFFFFF; --text: #16241F; --muted: #566B63; --line: #C6D5CE;
+    --ok: #1B6B4A; --ok-bg: #E1F0E8; --warn: #7D5609; --warn-bg: #FBF0D8;
+    --danger: #A83A2E; --danger-bg: #F8E3E0;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; padding-bottom: env(safe-area-inset-bottom); }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.55;
+    -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+  header { background: var(--brand); color: #fff; padding: calc(14px + env(safe-area-inset-top)) 16px 14px; }
+  header .inner { max-width: 1040px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 20px; line-height: 1.35; letter-spacing: -0.02em; }
+  header .sub { font-size: 14px; color: #C3DBD0; margin-top: 4px; line-height: 1.45; }
+  .badge-rate { background: var(--accent); color: #fff; font-size: 13px; font-weight: 800; padding: 7px 12px; border-radius: 6px; white-space: nowrap; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 12px; }
+
+  /* 예시 데이터 안내 배너 */
+  .sample-banner { background: var(--accent-bg); border: 2px solid var(--accent-line); border-left: 7px solid var(--accent); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .sample-banner .sb-title { display: block; font-size: 18px; font-weight: 800; color: var(--warn); line-height: 1.4; }
+  .sample-banner p { margin: 6px 0 12px; font-size: 15px; color: var(--text); }
+
+  .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .tab-btn { font-family: inherit; font-size: 15px; font-weight: 800; min-height: 52px; padding: 8px 4px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--text); cursor: pointer; line-height: 1.25; }
+  .tab-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 12px; overflow: hidden; min-width: 0; }
+  .card h2 { margin: 0 0 12px; font-size: 19px; line-height: 1.35; color: var(--brand); }
+  .hint { font-size: 15px; color: var(--muted); margin: 8px 0 0; line-height: 1.55; }
+
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .grid2 > *, .grid3 > * { min-width: 0; }
+
+  label.field { display: block; font-size: 15px; font-weight: 700; color: var(--muted); min-width: 0; overflow: hidden; }
+  label.field > span { display: block; margin-bottom: 6px; line-height: 1.4; }
+
+  input[type="text"], input[type="number"], input[type="date"], input[type="time"], select, input, textarea {
+    width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box;
+    -webkit-appearance: none; appearance: none; display: block;
+    font-family: inherit; font-size: 17px; line-height: 1.35; color: var(--text);
+    min-height: 50px; padding: 10px 12px; margin: 0;
+    border: 1px solid var(--line); border-radius: 8px; background-color: #FFF9E6;
+  }
+  textarea { min-height: 150px; resize: vertical; background-color: #fff; }
+  input[type="date"], input[type="time"] { text-align: left; }
+  input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; }
+  input[type="date"]::-webkit-datetime-edit, input[type="time"]::-webkit-datetime-edit { display: block; padding: 0; }
+  input::placeholder { color: #8A9BA1; }
+  select {
+    background-color: #fff; padding-right: 42px;
+    background-image: linear-gradient(45deg, transparent 50%, #16241F 50%), linear-gradient(135deg, #16241F 50%, transparent 50%);
+    background-position: calc(100% - 21px) center, calc(100% - 15px) center;
+    background-size: 6px 6px, 6px 6px;
+    background-repeat: no-repeat;
+  }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand-soft); outline-offset: 1px; border-color: var(--brand-soft); }
+  input.file-hidden { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; border: 0; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); }
+
+  /* 버튼 공통 — <button>과 파일 고르기 <label>이 완전히 같은 모양 */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; flex-direction: column; gap: 2px;
+    width: 100%; min-height: 50px; padding: 10px 14px; margin: 0; box-sizing: border-box;
+    font-family: inherit; font-size: 16px; font-weight: 800; line-height: 1.35; text-align: center;
+    border-radius: 8px; border: 1.5px solid var(--line); background: #fff; color: var(--text);
+    cursor: pointer; text-decoration: none; -webkit-appearance: none; appearance: none;
+  }
+  .btn .btn-main { display: block; }
+  .btn .btn-sub { display: block; font-size: 14px; font-weight: 600; color: var(--muted); line-height: 1.35; }
+  .btn-sec { border-color: var(--brand); color: var(--brand); }
+  .btn-sec .btn-sub { color: var(--brand-soft); }
+  .btn-ghost { border-color: var(--line); color: var(--text); }
+  .btn-danger { border-color: var(--danger); color: var(--danger); }
+  .btn-danger .btn-sub { color: var(--danger); opacity: .85; }
+  .btn-accent { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .btn-accent .btn-sub { color: #EAF8F1; }
+  .btn-primary { width: 100%; min-height: 56px; font-size: 18px; border: 0; background: var(--accent); color: #fff; margin-top: 12px; }
+  .btn.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .btn.armed .btn-sub { color: #FFE3DF; opacity: 1; }
+  .btn-sm { width: auto; min-height: 44px; padding: 8px 16px; font-size: 15px; flex-direction: row; }
+  .btn-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 10px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-family: inherit; font-size: 16px; font-weight: 800; color: var(--text); cursor: pointer; }
+  .chip.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .result-hero { background: var(--brand); color: #fff; border-radius: 10px; padding: 16px; margin-top: 4px; }
+  .result-hero .lbl { font-size: 14px; color: #C3DBD0; }
+  .result-hero .big { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; margin: 2px 0; }
+  .result-hero .sub { font-size: 14px; color: #D6EBE2; }
+  .pill { display: inline-block; font-size: 13px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); }
+  .pill.warn { background: var(--warn-bg); color: var(--warn); }
+  .pill.danger { background: var(--danger-bg); color: var(--danger); }
+  .pill.brand { background: var(--accent-bg); color: var(--warn); }
+  .rows { margin-top: 10px; }
+  .row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--line); font-size: 15px; }
+  .row:last-child { border-bottom: 0; }
+  .row .k { color: var(--muted); }
+  .row .v { font-weight: 800; text-align: right; }
+  .row.total .v { color: var(--brand); font-size: 17px; }
+  .list-item { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 10px; min-width: 0; overflow: hidden; }
+  .list-item .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .list-item .name { font-weight: 800; font-size: 17px; color: var(--brand); }
+  .list-item .meta { font-size: 15px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+  .list-item .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .dist-box { background: var(--accent-bg); border: 1px solid var(--accent-line); border-radius: 8px; padding: 12px; margin-top: 12px; font-size: 15px; font-weight: 800; color: var(--warn); line-height: 1.5; }
+  .note { font-size: 15px; color: var(--muted); background: var(--bg); border-radius: 8px; padding: 12px 14px; margin-top: 12px; line-height: 1.6; }
+  .doc-box { border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-top: 12px; background: #fff; font-size: 15px; line-height: 1.6; }
+  .doc-box .doc-title { font-size: 22px; font-weight: 800; color: var(--brand); text-align: center; margin-bottom: 4px; }
+  .doc-box .doc-sub { font-size: 13px; color: var(--muted); text-align: center; margin-bottom: 10px; }
+  .doc-box table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+  .doc-box td, .doc-box th { border: 1px solid var(--line); padding: 7px 8px; font-size: 14px; text-align: left; }
+  .doc-box th { background: var(--accent-bg); color: var(--brand); }
+  .doc-box .r { text-align: right; font-weight: 800; }
+  .doc-box .small { font-size: 13px; color: var(--muted); }
+  .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--brand-dark); color: #fff;
+    padding: 13px 18px; border-radius: 10px; font-size: 15px; line-height: 1.45; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 99; max-width: calc(100vw - 32px); width: max-content; text-align: center; }
+  .toast.show { opacity: 1; }
+  footer { max-width: 1040px; margin: 0 auto; padding: 6px 14px calc(28px + env(safe-area-inset-bottom)); font-size: 14px; color: var(--muted); line-height: 1.5; }
+  #printArea { display: none; }
+  @media print {
+    body.printing > *:not(#printArea) { display: none !important; }
+    body.printing #printArea { display: block !important; padding: 0; }
+  }
+  @media (max-width: 640px) {
+    .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid2, .grid3 { grid-template-columns: minmax(0, 1fr); }
+    .wrap { padding: 10px; }
+    .result-hero .big { font-size: 30px; }
+  }
+  @media (min-width: 720px) {
+    .btn-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="inner">
+    <div>
+      <h1>학원 수강료·강사료 정산 계산기</h1>
+      <div class="sub" id="storeLine">출결·회차 차감 · 수납·미납 · 강사료 원천징수 · 청구서/영수증</div>
+    </div>
+    <div class="badge-rate">인터넷 없이 저장 · 기기에만 보관</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- 예시 데이터 체험 안내 배너 -->
+  <div class="sample-banner" id="sampleBanner" hidden>
+    <b class="sb-title">예시 데이터 체험 중입니다</b>
+    <p id="sampleBannerNote">지금 보이는 수강생·출결·수납·강사 정보는 실제 내 기록이 아닌 예시입니다.</p>
+    <div class="btn-row" style="margin-top:0">
+      <button type="button" class="btn btn-accent" data-twostep="clearSample"
+        data-label="내 기록으로 비우기" data-armed-label="한 번 더 누르면 예시 데이터를 모두 비웁니다"
+        onclick="twoStep('clearSample', doClearSample)">
+        <span class="btn-main">내 기록으로 비우기</span>
+        <span class="btn-sub">예시 수강생·출결·수납·강사 정보를 모두 지우고 빈 기록장으로 시작</span>
+      </button>
+      <button type="button" class="btn btn-ghost" data-cancel-for="clearSample" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button type="button" class="tab-btn active" data-tab="att" onclick="showTab('att')">① 출결·회차</button>
+    <button type="button" class="tab-btn" data-tab="pay" onclick="showTab('pay')">② 수강료 수납</button>
+    <button type="button" class="tab-btn" data-tab="tch" onclick="showTab('tch')">③ 강사료 정산</button>
+    <button type="button" class="tab-btn" data-tab="doc" onclick="showTab('doc')">④ 청구서·문구</button>
+    <button type="button" class="tab-btn" data-tab="settings" onclick="showTab('settings')">⑤ 설정·백업</button>
+  </div>
+
+  <!-- ① 출결·회차 -->
+  <section class="panel active" id="panel-att">
+    <div class="card">
+      <h2>오늘 출결 기록</h2>
+      <label class="field"><span>수강생 고르기</span><select id="a_sid" onchange="refreshAttForm()"></select></label>
+      <div class="dist-box" id="attStuBox">수강생을 고르면 잔여 회차와 만료 D-day가 표시됩니다</div>
+      <label class="field" style="margin-top:12px"><span>출결 상태 — 손가락 한 번으로</span></label>
+      <div class="chips" id="stateChips">
+        <button type="button" class="chip" data-state="출석" onclick="pickState('출석')">출석 (1회 차감)</button>
+        <button type="button" class="chip" data-state="결석(무료)" onclick="pickState('결석(무료)')">결석 무료 (차감 0)</button>
+        <button type="button" class="chip" data-state="결석(유료)" onclick="pickState('결석(유료)')">결석 유료 (1회 차감)</button>
+        <button type="button" class="chip" data-state="보강" onclick="pickState('보강')">보강 (차감 0)</button>
+        <button type="button" class="chip" data-state="휴원" onclick="pickState('휴원')">휴원 (차감 0)</button>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <label class="field"><span>수업 날짜</span><input type="date" id="a_date" /></label>
+        <label class="field"><span>메모 (선택)</span><input type="text" id="a_memo" value="" placeholder="예: 보강 수업" /></label>
+      </div>
+      <div class="dist-box" id="attPreview">상태를 고르고 [출결 저장]을 누르세요</div>
+      <button type="button" class="btn btn-primary" onclick="saveAtt()">출결 저장</button>
+      <p class="hint">출석·결석(유료)은 1회 차감, 결석(무료)·보강·휴원은 차감하지 않습니다. 회차제 수강생은 잔여 회차가 자동으로 줄어듭니다.</p>
+    </div>
+    <div class="card">
+      <h2>최근 출결 <span class="pill brand" id="attCount">0건</span></h2>
+      <div id="attList"></div>
+    </div>
+    <div class="card">
+      <h2>수강생 현황</h2>
+      <div id="stuList"></div>
+    </div>
+    <div class="card">
+      <h2>수강생 추가</h2>
+      <div class="grid2">
+        <label class="field"><span>이름</span><input type="text" id="n_name" placeholder="예: 김하늘" /></label>
+        <label class="field"><span>과정(과목)</span><input type="text" id="n_course" placeholder="예: 중등 수학" /></label>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <label class="field"><span>담당강사</span><select id="n_teacher"></select></label>
+        <label class="field"><span>수업유형</span><select id="n_type"><option>월정액</option><option>회차제</option></select></label>
+      </div>
+      <div class="grid3" style="margin-top:12px">
+        <label class="field"><span>기준 수강료(원)</span><input type="number" inputmode="numeric" id="n_fee" placeholder="330000" /></label>
+        <label class="field"><span>총 회차 (회차제만)</span><input type="number" inputmode="numeric" id="n_total" placeholder="10" /></label>
+        <label class="field"><span>월 할인액(원)</span><input type="number" inputmode="numeric" id="n_discount" placeholder="0" /></label>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <label class="field"><span>등록일</span><input type="date" id="n_start" /></label>
+        <label class="field"><span>수강 만료일 (선택)</span><input type="date" id="n_expire" /></label>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="addStudent()">수강생 추가</button>
+    </div>
+  </section>
+
+  <!-- ② 수강료 수납 -->
+  <section class="panel" id="panel-pay">
+    <div class="card">
+      <h2>이번 달 수납 요약</h2>
+      <div class="result-hero" id="payHero"></div>
+      <div class="rows" id="payRows"></div>
+      <p class="hint" id="payMonthHint"></p>
+    </div>
+    <div class="card">
+      <h2>수납 기록 추가</h2>
+      <div class="grid2">
+        <label class="field"><span>수강생</span><select id="p_sid"></select></label>
+        <label class="field"><span>청구월 (연-월)</span><input type="text" id="p_month" placeholder="2026-12" /></label>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <label class="field"><span>구분</span>
+          <select id="p_kind"><option>수강료</option><option>교재비</option><option>재등록</option><option>기타</option></select></label>
+        <label class="field"><span>납부방법</span>
+          <select id="p_method"><option>계좌이체</option><option>카드</option><option>현금</option><option>기타</option></select></label>
+      </div>
+      <div class="grid3" style="margin-top:12px">
+        <label class="field"><span>청구액</span><input type="number" inputmode="numeric" id="p_charge" placeholder="0" onblur="payPreview()" onchange="payPreview()" /></label>
+        <label class="field"><span>할인액</span><input type="number" inputmode="numeric" id="p_discount" placeholder="0" onblur="payPreview()" onchange="payPreview()" /></label>
+        <label class="field"><span>납부액</span><input type="number" inputmode="numeric" id="p_paid" placeholder="0" onblur="payPreview()" onchange="payPreview()" /></label>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <label class="field"><span>청구일</span><input type="date" id="p_date" /></label>
+        <label class="field"><span>납부일 (선택)</span><input type="date" id="p_paydate" /></label>
+      </div>
+      <div class="dist-box" id="payPreview">수강생과 금액을 넣고 [수납 저장]을 누르세요</div>
+      <button type="button" class="btn btn-primary" onclick="savePay()">수납 저장</button>
+      <p class="hint">미납액 = 청구액 − 할인액 − 납부액. 납부액을 0으로 두면 '미납'으로 표시되고 이번 달 미납 합계에 들어갑니다.</p>
+    </div>
+    <div class="card">
+      <h2>수납 기록 <span class="pill brand" id="payCount">0건</span></h2>
+      <div id="payList"></div>
+      <p class="hint" id="payListHint"></p>
+    </div>
+  </section>
+
+  <!-- ③ 강사료 정산 -->
+  <section class="panel" id="panel-tch">
+    <div class="card">
+      <h2>이번 달 강사료 정산</h2>
+      <div class="result-hero" id="tchHero"></div>
+      <div class="rows" id="tchRows"></div>
+      <div class="note" id="tchNote"></div>
+    </div>
+    <div class="card">
+      <h2>강사별 정산 <span class="pill brand" id="tchCount">0명</span></h2>
+      <div id="tchList"></div>
+    </div>
+    <div class="card">
+      <h2>강사 추가</h2>
+      <div class="grid2">
+        <label class="field"><span>강사명</span><input type="text" id="t_name" placeholder="예: 홍선생" /></label>
+        <label class="field"><span>정산방식</span><select id="t_mode"><option>회당 단가</option><option>수강료 비율</option></select></label>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <label class="field"><span>회당 단가(원) — 회당 단가일 때</span><input type="number" inputmode="numeric" id="t_rate" placeholder="45000" onblur="tchPreview()" onchange="tchPreview()" /></label>
+        <label class="field"><span>수강료 비율(%) — 비율제일 때</span><input type="number" inputmode="numeric" id="t_pct" placeholder="40" onblur="tchPreview()" onchange="tchPreview()" /></label>
+      </div>
+      <div class="dist-box" id="tchPreview">강사명과 단가(또는 비율)를 넣고 [강사 추가]를 누르세요</div>
+      <button type="button" class="btn btn-primary" onclick="addTeacher()">강사 추가</button>
+      <p class="hint">정산방식을 바꾸려면 그 강사를 삭제하고 다시 추가하세요(담당 수강생이 있으면 먼저 삭제하지 않습니다).</p>
+    </div>
+  </section>
+
+  <!-- ④ 청구서·문구 -->
+  <section class="panel" id="panel-doc">
+    <div class="card">
+      <h2>수강료 청구서 · 영수증</h2>
+      <div class="grid2">
+        <label class="field"><span>수강생</span><select id="d_sid" onchange="renderDocs()"></select></label>
+        <label class="field"><span>청구월</span><input type="text" id="d_month" placeholder="2026-12" onblur="renderDocs()" onchange="renderDocs()" /></label>
+      </div>
+      <div class="grid3" style="margin-top:12px">
+        <label class="field"><span>교습기간 시작</span><input type="date" id="d_start" onchange="renderDocs()" /></label>
+        <label class="field"><span>교습기간 종료</span><input type="date" id="d_end" onchange="renderDocs()" /></label>
+        <label class="field"><span>납부기한</span><input type="date" id="d_due" onchange="renderDocs()" /></label>
+      </div>
+      <div class="doc-box" id="docCharge"></div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-sec" onclick="printDoc('charge')">청구서 인쇄·PDF</button>
+        <button type="button" class="btn btn-sec" onclick="printDoc('receipt')">영수증 인쇄·PDF</button>
+      </div>
+      <div class="doc-box" id="docReceipt"></div>
+      <p class="hint">인쇄 화면에서 프린터 대신 [PDF로 저장]을 고르면 파일로 남길 수 있습니다.</p>
+    </div>
+    <div class="card">
+      <h2>카톡·문자 안내 문구</h2>
+      <div class="chips" id="msgChips">
+        <button type="button" class="chip" data-msg="bill" onclick="pickMsg('bill')">수강료 안내</button>
+        <button type="button" class="chip" data-msg="unpaid1" onclick="pickMsg('unpaid1')">미납 1차</button>
+        <button type="button" class="chip" data-msg="unpaid2" onclick="pickMsg('unpaid2')">미납 2차</button>
+        <button type="button" class="chip" data-msg="renew" onclick="pickMsg('renew')">재등록 안내</button>
+        <button type="button" class="chip" data-msg="left" onclick="pickMsg('left')">잔여 회차 안내</button>
+      </div>
+      <textarea id="msgBox" rows="8" readonly></textarea>
+      <button type="button" class="btn btn-primary" onclick="copyMsg()">문구 복사하기</button>
+      <p class="hint">복사가 막히면 문구를 길게 눌러 전체 선택해 복사해도 됩니다.</p>
+    </div>
+  </section>
+
+  <!-- ⑤ 설정·백업 -->
+  <section class="panel" id="panel-settings">
+    <div class="card">
+      <h2>학원 정보·기준</h2>
+      <div class="grid2">
+        <label class="field"><span>학원(교습소)명</span><input type="text" id="s_academy" value="" onblur="saveSettings()" /></label>
+        <label class="field"><span>대표자</span><input type="text" id="s_ceo" value="" onblur="saveSettings()" /></label>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <label class="field"><span>연락처(예시)</span><input type="text" id="s_phone" value="" onblur="saveSettings()" /></label>
+        <label class="field"><span>이메일(예시)</span><input type="text" id="s_email" value="" onblur="saveSettings()" /></label>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <label class="field"><span>기준일 (오늘 날짜)</span><input type="date" id="s_base" onchange="saveSettings()" /></label>
+        <label class="field"><span>정산 기준월 (연-월)</span><input type="text" id="s_month" placeholder="2026-12" onblur="saveSettings()" /></label>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <label class="field"><span>월 납부기한 (일)</span><input type="number" inputmode="numeric" id="s_due" value="" onblur="saveSettings()" onchange="saveSettings()" /></label>
+        <label class="field"><span>입금계좌(예시)</span><input type="text" id="s_account" value="" onblur="saveSettings()" /></label>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <label class="field"><span>잔여 회차 임박 기준(회)</span><input type="number" inputmode="numeric" id="s_lowleft" value="" onblur="saveSettings()" onchange="saveSettings()" /></label>
+        <label class="field"><span>만료 임박 기준(D-day)</span><input type="number" inputmode="numeric" id="s_expire" value="" onblur="saveSettings()" onchange="saveSettings()" /></label>
+      </div>
+      <label class="field" style="margin-top:12px"><span>강사료 원천징수율</span>
+        <select id="s_wh" onchange="saveSettings()">
+          <option>3.3%</option>
+          <option>2.2% (2027 개정 참고)</option>
+          <option>미적용</option>
+        </select>
+      </label>
+      <div class="dist-box">※ 2.2%는 세금 감면이 아니라 원천징수율 축소(5월 종소세 신고 시 환급 감소·추가 납부 가능), 실제 적용률은 세무사·국세청 확인 필요</div>
+      <p class="hint">3.3% = 소득세 3% + 지방소득세 0.3% · 2.2% = 소득세 2% + 지방소득세 0.2% (2027년 지급분부터 일반 인적용역) · 사업자등록 강사는 '미적용'.</p>
+    </div>
+    <div class="card">
+      <h2>새 학기 · 백업</h2>
+      <div class="btn-row">
+        <button type="button" class="btn btn-ghost" data-twostep="resetTerm"
+          data-label="새 학기·새해 시작" data-armed-label="한 번 더 누르면 출결·수납 내역만 비웁니다"
+          onclick="twoStep('resetTerm', doResetTerm)">
+          <span class="btn-main">새 학기·새해 시작</span>
+          <span class="btn-sub">수강생·강사 명단 유지, 출결·수납 내역만 비우기</span>
+        </button>
+        <button type="button" class="btn btn-ghost" data-cancel-for="resetTerm" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+        <button type="button" class="btn btn-ghost" data-twostep="loadSample"
+          data-label="예시 데이터 다시 넣기" data-armed-label="한 번 더 누르면 예시 데이터로 바뀝니다"
+          onclick="twoStep('loadSample', doLoadSample)">
+          <span class="btn-main">예시 데이터 다시 넣기</span>
+          <span class="btn-sub">처음 받은 예시 상태로 되돌리기</span>
+        </button>
+        <button type="button" class="btn btn-ghost" data-cancel-for="loadSample" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+        <button type="button" class="btn btn-danger" data-twostep="resetAll"
+          data-label="전체 초기화" data-armed-label="한 번 더 누르면 전부 지워집니다"
+          onclick="twoStep('resetAll', doResetAll)">
+          <span class="btn-main">전체 초기화</span>
+          <span class="btn-sub">정보·수강생·기록 모두 지우고 예시 상태로 돌아가기</span>
+        </button>
+        <button type="button" class="btn btn-danger" data-cancel-for="resetAll" hidden onclick="cancelArmed()">취소 — 그만두기</button>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-sec" onclick="backupJson()">내 기록 백업 저장</button>
+        <label class="btn btn-sec" role="button" tabindex="0">백업 불러오기
+          <input class="file-hidden" type="file" accept=".json,application/json" onchange="restoreJson(event)" />
+        </label>
+        <button type="button" class="btn btn-sec" onclick="exportCsv()">출결·수납 표 내보내기(CSV)</button>
+      </div>
+      <div class="note">
+        기록은 인터넷 서버가 아니라 <b>이 기기의 브라우저 저장 공간(localStorage)</b>에만 저장됩니다. 폰을 바꾸기 전에는 꼭 [내 기록 백업 저장]으로 백업 파일(JSON)을 받아 두세요.
+        백업 파일을 옮길 때는 카카오톡에서 바로 누르지 말고 폰에 저장한 뒤, 이 화면의 [백업 불러오기]로 골라 주세요. 내보낸 표 파일(CSV)은 한글이 깨지지 않게 저장(UTF-8)도 함께 들어갑니다.
+        [새 학기·새해 시작]은 수강생·강사 명단과 단가는 그대로 두고 출결·수납 기록만 비웁니다. 새 학기에는 [기준일]과 [정산 기준월]을 새 날짜로 바꾸세요.
+      </div>
+    </div>
+    <div class="card">
+      <h2>참고 기준 · 지원 범위</h2>
+      <div class="note" style="margin-top:0">
+        이 계산기는 학원·교습소의 출결·수강료 수납·강사료 정산을 돕는 참고 도구이며 세무·법률 자문이 아닙니다.
+        강사료 원천징수율(3.3% / 2.2% / 미적용)과 영수증 기재 항목·교습비 반환 기준은 법령과 관할 교육지원청 지침에 따라 달라질 수 있으니 실제 적용 전 세무사·교육지원청 안내를 확인해 주세요.
+        개정판 안내: 구매 후 1년 이내 법정 요율·제도 변경으로 개정판이 나오는 경우 1회 무료
+        업데이트(요청 시 크몽 메시지로 발송 / 개인 맞춤 수정·신규 기능 추가 제외). 발송 후 7일(구매 확정 전) 이내 오류 수정을 지원합니다.
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="printArea"></div>
+
+<footer>
+  SmartSheet616 · 학원·교습소 수강료·강사료 정산 키트 · 인터넷 없이 작동하며 기록은 내 기기에만 저장됩니다.
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const STORE_KEY = 'academy_tuition_kit_v1';
+const SAMPLE = {"isSample": true, "settings": {"academy": "해빛학원", "ceo": "김해빛", "phone": "010-0000-0000", "email": "sample@example.com", "base": "2026-12-31", "month": "2026-12", "wh": "3.3%", "dueDay": 10, "lowLeft": 3, "expireDays": 14, "account": "000-0000-000000"}, "students": [{"id": "S001", "name": "김도윤", "course": "중등 수학", "teacher": "김선생", "type": "월정액", "fee": 340000, "total": null, "start": "2026-01-05", "expire": "", "status": "재원", "discount": 0}, {"id": "S002", "name": "이서연", "course": "중등 수학", "teacher": "김선생", "type": "월정액", "fee": 320000, "total": null, "start": "2026-03-02", "expire": "", "status": "재원", "discount": 0}, {"id": "S003", "name": "박지호", "course": "고등 수학", "teacher": "김선생", "type": "월정액", "fee": 450000, "total": null, "start": "2026-02-24", "expire": "2027-01-12", "status": "재원", "discount": 50000}, {"id": "S004", "name": "최수아", "course": "고등 수학", "teacher": "김선생", "type": "월정액", "fee": 430000, "total": null, "start": "2026-09-01", "expire": "", "status": "재원", "discount": 0}, {"id": "S005", "name": "정하준", "course": "중등 영어", "teacher": "이선생", "type": "월정액", "fee": 330000, "total": null, "start": "2026-01-12", "expire": "", "status": "재원", "discount": 0}, {"id": "S006", "name": "강민서", "course": "중등 영어", "teacher": "이선생", "type": "월정액", "fee": 330000, "total": null, "start": "2026-04-06", "expire": "", "status": "재원", "discount": 0}, {"id": "S007", "name": "조은우", "course": "고등 영어", "teacher": "이선생", "type": "월정액", "fee": 420000, "total": null, "start": "2026-02-02", "expire": "2027-02-28", "status": "재원", "discount": 0}, {"id": "S008", "name": "윤서진", "course": "고등 영어", "teacher": "이선생", "type": "월정액", "fee": 400000, "total": null, "start": "2026-08-17", "expire": "", "status": "재원", "discount": 0}, {"id": "S009", "name": "임채원", "course": "초등 논술", "teacher": "박선생", "type": "월정액", "fee": 260000, "total": null, "start": "2026-03-09", "expire": "", "status": "재원", "discount": 20000}, {"id": "S010", "name": "한지민", "course": "초등 논술", "teacher": "박선생", "type": "월정액", "fee": 250000, "total": null, "start": "2026-05-11", "expire": "", "status": "휴원", "discount": 0}, {"id": "S011", "name": "오세훈", "course": "독서논술", "teacher": "박선생", "type": "월정액", "fee": 290000, "total": null, "start": "2026-06-01", "expire": "", "status": "재원", "discount": 0}, {"id": "S012", "name": "서지우", "course": "피아노", "teacher": "정선생", "type": "회차제", "fee": 60000, "total": 10, "start": "2026-11-04", "expire": "2027-01-31", "status": "재원", "discount": 0}, {"id": "S013", "name": "신예준", "course": "피아노", "teacher": "정선생", "type": "회차제", "fee": 65000, "total": 10, "start": "2026-11-19", "expire": "2027-02-28", "status": "재원", "discount": 0}, {"id": "S014", "name": "권나은", "course": "성인 피아노", "teacher": "정선생", "type": "회차제", "fee": 70000, "total": 8, "start": "2026-12-01", "expire": "2027-01-05", "status": "재원", "discount": 0}, {"id": "S015", "name": "황시우", "course": "코딩", "teacher": "최선생", "type": "회차제", "fee": 55000, "total": 12, "start": "2026-11-09", "expire": "2027-02-15", "status": "재원", "discount": 0}, {"id": "S016", "name": "안유진", "course": "코딩", "teacher": "최선생", "type": "회차제", "fee": 60000, "total": 10, "start": "2026-10-12", "expire": "2027-01-20", "status": "재원", "discount": 0}, {"id": "S017", "name": "송현우", "course": "로봇코딩", "teacher": "최선생", "type": "회차제", "fee": 65000, "total": 8, "start": "2026-11-10", "expire": "2026-12-20", "status": "재원", "discount": 0}, {"id": "S018", "name": "백하린", "course": "중등 수학", "teacher": "김선생", "type": "회차제", "fee": 50000, "total": 8, "start": "2026-10-19", "expire": "2026-12-31", "status": "퇴원", "discount": 0}], "attendance": [{"id": 1, "date": "2026-10-12", "sid": "S016", "state": "출석", "memo": ""}, {"id": 2, "date": "2026-10-19", "sid": "S016", "state": "출석", "memo": ""}, {"id": 3, "date": "2026-10-19", "sid": "S018", "state": "출석", "memo": ""}, {"id": 4, "date": "2026-10-26", "sid": "S016", "state": "출석", "memo": ""}, {"id": 5, "date": "2026-10-26", "sid": "S018", "state": "출석", "memo": ""}, {"id": 6, "date": "2026-11-02", "sid": "S001", "state": "출석", "memo": ""}, {"id": 7, "date": "2026-11-02", "sid": "S003", "state": "출석", "memo": ""}, {"id": 8, "date": "2026-11-02", "sid": "S005", "state": "출석", "memo": ""}, {"id": 9, "date": "2026-11-02", "sid": "S007", "state": "출석", "memo": ""}, {"id": 10, "date": "2026-11-02", "sid": "S009", "state": "출석", "memo": ""}, {"id": 11, "date": "2026-11-02", "sid": "S016", "state": "출석", "memo": ""}, {"id": 12, "date": "2026-11-02", "sid": "S018", "state": "출석", "memo": ""}, {"id": 13, "date": "2026-11-03", "sid": "S001", "state": "출석", "memo": ""}, {"id": 14, "date": "2026-11-03", "sid": "S003", "state": "출석", "memo": ""}, {"id": 15, "date": "2026-11-03", "sid": "S005", "state": "출석", "memo": ""}, {"id": 16, "date": "2026-11-03", "sid": "S007", "state": "출석", "memo": ""}, {"id": 17, "date": "2026-11-03", "sid": "S009", "state": "출석", "memo": ""}, {"id": 18, "date": "2026-11-04", "sid": "S001", "state": "출석", "memo": ""}, {"id": 19, "date": "2026-11-04", "sid": "S002", "state": "출석", "memo": ""}, {"id": 20, "date": "2026-11-04", "sid": "S003", "state": "출석", "memo": ""}, {"id": 21, "date": "2026-11-04", "sid": "S004", "state": "출석", "memo": ""}, {"id": 22, "date": "2026-11-04", "sid": "S005", "state": "출석", "memo": ""}, {"id": 23, "date": "2026-11-04", "sid": "S006", "state": "출석", "memo": ""}, {"id": 24, "date": "2026-11-04", "sid": "S007", "state": "출석", "memo": ""}, {"id": 25, "date": "2026-11-04", "sid": "S008", "state": "출석", "memo": ""}, {"id": 26, "date": "2026-11-04", "sid": "S009", "state": "출석", "memo": ""}, {"id": 27, "date": "2026-11-04", "sid": "S010", "state": "출석", "memo": ""}, {"id": 28, "date": "2026-11-04", "sid": "S011", "state": "출석", "memo": ""}, {"id": 29, "date": "2026-11-04", "sid": "S012", "state": "출석", "memo": ""}, {"id": 30, "date": "2026-11-05", "sid": "S001", "state": "출석", "memo": ""}, {"id": 31, "date": "2026-11-05", "sid": "S002", "state": "출석", "memo": ""}, {"id": 32, "date": "2026-11-05", "sid": "S003", "state": "출석", "memo": ""}, {"id": 33, "date": "2026-11-05", "sid": "S004", "state": "출석", "memo": ""}, {"id": 34, "date": "2026-11-05", "sid": "S005", "state": "출석", "memo": ""}, {"id": 35, "date": "2026-11-05", "sid": "S006", "state": "출석", "memo": ""}, {"id": 36, "date": "2026-11-05", "sid": "S007", "state": "출석", "memo": ""}, {"id": 37, "date": "2026-11-05", "sid": "S008", "state": "출석", "memo": ""}, {"id": 38, "date": "2026-11-05", "sid": "S009", "state": "출석", "memo": ""}, {"id": 39, "date": "2026-11-05", "sid": "S010", "state": "출석", "memo": ""}, {"id": 40, "date": "2026-11-05", "sid": "S011", "state": "출석", "memo": ""}, {"id": 41, "date": "2026-11-06", "sid": "S001", "state": "출석", "memo": ""}, {"id": 42, "date": "2026-11-06", "sid": "S002", "state": "출석", "memo": ""}, {"id": 43, "date": "2026-11-06", "sid": "S003", "state": "출석", "memo": ""}, {"id": 44, "date": "2026-11-06", "sid": "S004", "state": "출석", "memo": ""}, {"id": 45, "date": "2026-11-06", "sid": "S005", "state": "출석", "memo": ""}, {"id": 46, "date": "2026-11-06", "sid": "S006", "state": "출석", "memo": ""}, {"id": 47, "date": "2026-11-06", "sid": "S007", "state": "출석", "memo": ""}, {"id": 48, "date": "2026-11-06", "sid": "S008", "state": "출석", "memo": ""}, {"id": 49, "date": "2026-11-06", "sid": "S009", "state": "출석", "memo": ""}, {"id": 50, "date": "2026-11-06", "sid": "S010", "state": "출석", "memo": ""}, {"id": 51, "date": "2026-11-06", "sid": "S011", "state": "출석", "memo": ""}, {"id": 52, "date": "2026-11-09", "sid": "S001", "state": "출석", "memo": ""}, {"id": 53, "date": "2026-11-09", "sid": "S002", "state": "출석", "memo": ""}, {"id": 54, "date": "2026-11-09", "sid": "S003", "state": "출석", "memo": ""}, {"id": 55, "date": "2026-11-09", "sid": "S004", "state": "출석", "memo": ""}, {"id": 56, "date": "2026-11-09", "sid": "S005", "state": "출석", "memo": ""}, {"id": 57, "date": "2026-11-09", "sid": "S006", "state": "출석", "memo": ""}, {"id": 58, "date": "2026-11-09", "sid": "S007", "state": "출석", "memo": ""}, {"id": 59, "date": "2026-11-09", "sid": "S008", "state": "출석", "memo": ""}, {"id": 60, "date": "2026-11-09", "sid": "S009", "state": "출석", "memo": ""}, {"id": 61, "date": "2026-11-09", "sid": "S010", "state": "출석", "memo": ""}, {"id": 62, "date": "2026-11-09", "sid": "S011", "state": "출석", "memo": ""}, {"id": 63, "date": "2026-11-09", "sid": "S015", "state": "출석", "memo": ""}, {"id": 64, "date": "2026-11-09", "sid": "S016", "state": "출석", "memo": ""}, {"id": 65, "date": "2026-11-09", "sid": "S018", "state": "출석", "memo": ""}, {"id": 66, "date": "2026-11-10", "sid": "S001", "state": "출석", "memo": ""}, {"id": 67, "date": "2026-11-10", "sid": "S002", "state": "출석", "memo": ""}, {"id": 68, "date": "2026-11-10", "sid": "S003", "state": "출석", "memo": ""}, {"id": 69, "date": "2026-11-10", "sid": "S004", "state": "출석", "memo": ""}, {"id": 70, "date": "2026-11-10", "sid": "S005", "state": "출석", "memo": ""}, {"id": 71, "date": "2026-11-10", "sid": "S006", "state": "출석", "memo": ""}, {"id": 72, "date": "2026-11-10", "sid": "S007", "state": "출석", "memo": ""}, {"id": 73, "date": "2026-11-10", "sid": "S008", "state": "출석", "memo": ""}, {"id": 74, "date": "2026-11-10", "sid": "S011", "state": "출석", "memo": ""}, {"id": 75, "date": "2026-11-10", "sid": "S017", "state": "출석", "memo": ""}, {"id": 76, "date": "2026-11-11", "sid": "S001", "state": "출석", "memo": ""}, {"id": 77, "date": "2026-11-11", "sid": "S002", "state": "출석", "memo": ""}, {"id": 78, "date": "2026-11-11", "sid": "S003", "state": "출석", "memo": ""}, {"id": 79, "date": "2026-11-11", "sid": "S004", "state": "출석", "memo": ""}, {"id": 80, "date": "2026-11-11", "sid": "S005", "state": "출석", "memo": ""}, {"id": 81, "date": "2026-11-11", "sid": "S006", "state": "출석", "memo": ""}, {"id": 82, "date": "2026-11-11", "sid": "S007", "state": "출석", "memo": ""}, {"id": 83, "date": "2026-11-11", "sid": "S008", "state": "출석", "memo": ""}, {"id": 84, "date": "2026-11-11", "sid": "S011", "state": "출석", "memo": ""}, {"id": 85, "date": "2026-11-11", "sid": "S012", "state": "출석", "memo": ""}, {"id": 86, "date": "2026-11-12", "sid": "S002", "state": "출석", "memo": ""}, {"id": 87, "date": "2026-11-12", "sid": "S004", "state": "출석", "memo": ""}, {"id": 88, "date": "2026-11-12", "sid": "S006", "state": "출석", "memo": ""}, {"id": 89, "date": "2026-11-12", "sid": "S008", "state": "출석", "memo": ""}, {"id": 90, "date": "2026-11-13", "sid": "S002", "state": "출석", "memo": ""}, {"id": 91, "date": "2026-11-13", "sid": "S004", "state": "출석", "memo": ""}, {"id": 92, "date": "2026-11-13", "sid": "S006", "state": "출석", "memo": ""}, {"id": 93, "date": "2026-11-13", "sid": "S008", "state": "출석", "memo": ""}, {"id": 94, "date": "2026-11-16", "sid": "S015", "state": "출석", "memo": ""}, {"id": 95, "date": "2026-11-16", "sid": "S016", "state": "출석", "memo": ""}, {"id": 96, "date": "2026-11-16", "sid": "S018", "state": "출석", "memo": ""}, {"id": 97, "date": "2026-11-17", "sid": "S017", "state": "출석", "memo": ""}, {"id": 98, "date": "2026-11-18", "sid": "S012", "state": "출석", "memo": ""}, {"id": 99, "date": "2026-11-19", "sid": "S013", "state": "출석", "memo": ""}, {"id": 100, "date": "2026-11-23", "sid": "S015", "state": "출석", "memo": ""}, {"id": 101, "date": "2026-11-23", "sid": "S016", "state": "출석", "memo": ""}, {"id": 102, "date": "2026-11-24", "sid": "S017", "state": "출석", "memo": ""}, {"id": 103, "date": "2026-11-25", "sid": "S012", "state": "출석", "memo": ""}, {"id": 104, "date": "2026-11-26", "sid": "S013", "state": "출석", "memo": ""}, {"id": 105, "date": "2026-11-30", "sid": "S015", "state": "출석", "memo": ""}, {"id": 106, "date": "2026-11-30", "sid": "S016", "state": "출석", "memo": ""}, {"id": 107, "date": "2026-12-01", "sid": "S014", "state": "출석", "memo": ""}, {"id": 108, "date": "2026-12-01", "sid": "S017", "state": "출석", "memo": ""}, {"id": 109, "date": "2026-12-02", "sid": "S001", "state": "출석", "memo": ""}, {"id": 110, "date": "2026-12-02", "sid": "S003", "state": "출석", "memo": ""}, {"id": 111, "date": "2026-12-02", "sid": "S005", "state": "출석", "memo": ""}, {"id": 112, "date": "2026-12-02", "sid": "S007", "state": "출석", "memo": ""}, {"id": 113, "date": "2026-12-02", "sid": "S009", "state": "출석", "memo": ""}, {"id": 114, "date": "2026-12-02", "sid": "S012", "state": "출석", "memo": ""}, {"id": 115, "date": "2026-12-03", "sid": "S001", "state": "출석", "memo": ""}, {"id": 116, "date": "2026-12-03", "sid": "S003", "state": "출석", "memo": ""}, {"id": 117, "date": "2026-12-03", "sid": "S005", "state": "출석", "memo": ""}, {"id": 118, "date": "2026-12-03", "sid": "S007", "state": "결석(유료)", "memo": ""}, {"id": 119, "date": "2026-12-03", "sid": "S009", "state": "출석", "memo": ""}, {"id": 120, "date": "2026-12-03", "sid": "S013", "state": "출석", "memo": ""}, {"id": 121, "date": "2026-12-04", "sid": "S001", "state": "출석", "memo": ""}, {"id": 122, "date": "2026-12-04", "sid": "S002", "state": "출석", "memo": ""}, {"id": 123, "date": "2026-12-04", "sid": "S003", "state": "출석", "memo": ""}, {"id": 124, "date": "2026-12-04", "sid": "S004", "state": "출석", "memo": ""}, {"id": 125, "date": "2026-12-04", "sid": "S005", "state": "출석", "memo": ""}, {"id": 126, "date": "2026-12-04", "sid": "S006", "state": "출석", "memo": ""}, {"id": 127, "date": "2026-12-04", "sid": "S007", "state": "출석", "memo": ""}, {"id": 128, "date": "2026-12-04", "sid": "S008", "state": "출석", "memo": ""}, {"id": 129, "date": "2026-12-04", "sid": "S009", "state": "출석", "memo": ""}, {"id": 130, "date": "2026-12-04", "sid": "S011", "state": "출석", "memo": ""}, {"id": 131, "date": "2026-12-07", "sid": "S001", "state": "출석", "memo": ""}, {"id": 132, "date": "2026-12-07", "sid": "S002", "state": "출석", "memo": ""}, {"id": 133, "date": "2026-12-07", "sid": "S003", "state": "출석", "memo": ""}, {"id": 134, "date": "2026-12-07", "sid": "S004", "state": "출석", "memo": ""}, {"id": 135, "date": "2026-12-07", "sid": "S005", "state": "출석", "memo": ""}, {"id": 136, "date": "2026-12-07", "sid": "S006", "state": "출석", "memo": ""}, {"id": 137, "date": "2026-12-07", "sid": "S007", "state": "출석", "memo": ""}, {"id": 138, "date": "2026-12-07", "sid": "S008", "state": "출석", "memo": ""}, {"id": 139, "date": "2026-12-07", "sid": "S009", "state": "출석", "memo": ""}, {"id": 140, "date": "2026-12-07", "sid": "S010", "state": "휴원", "memo": ""}, {"id": 141, "date": "2026-12-07", "sid": "S011", "state": "출석", "memo": ""}, {"id": 142, "date": "2026-12-07", "sid": "S015", "state": "출석", "memo": ""}, {"id": 143, "date": "2026-12-07", "sid": "S016", "state": "출석", "memo": ""}, {"id": 144, "date": "2026-12-08", "sid": "S001", "state": "출석", "memo": ""}, {"id": 145, "date": "2026-12-08", "sid": "S002", "state": "출석", "memo": ""}, {"id": 146, "date": "2026-12-08", "sid": "S003", "state": "출석", "memo": ""}, {"id": 147, "date": "2026-12-08", "sid": "S004", "state": "결석(무료)", "memo": ""}, {"id": 148, "date": "2026-12-08", "sid": "S005", "state": "보강", "memo": ""}, {"id": 149, "date": "2026-12-08", "sid": "S006", "state": "출석", "memo": ""}, {"id": 150, "date": "2026-12-08", "sid": "S007", "state": "출석", "memo": ""}, {"id": 151, "date": "2026-12-08", "sid": "S008", "state": "출석", "memo": ""}, {"id": 152, "date": "2026-12-08", "sid": "S009", "state": "출석", "memo": ""}, {"id": 153, "date": "2026-12-08", "sid": "S011", "state": "결석(무료)", "memo": ""}, {"id": 154, "date": "2026-12-08", "sid": "S014", "state": "출석", "memo": ""}, {"id": 155, "date": "2026-12-08", "sid": "S017", "state": "출석", "memo": ""}, {"id": 156, "date": "2026-12-09", "sid": "S001", "state": "출석", "memo": ""}, {"id": 157, "date": "2026-12-09", "sid": "S002", "state": "출석", "memo": ""}, {"id": 158, "date": "2026-12-09", "sid": "S003", "state": "출석", "memo": ""}, {"id": 159, "date": "2026-12-09", "sid": "S004", "state": "출석", "memo": ""}, {"id": 160, "date": "2026-12-09", "sid": "S005", "state": "출석", "memo": ""}, {"id": 161, "date": "2026-12-09", "sid": "S006", "state": "출석", "memo": ""}, {"id": 162, "date": "2026-12-09", "sid": "S007", "state": "출석", "memo": ""}, {"id": 163, "date": "2026-12-09", "sid": "S008", "state": "출석", "memo": ""}, {"id": 164, "date": "2026-12-09", "sid": "S009", "state": "출석", "memo": ""}, {"id": 165, "date": "2026-12-09", "sid": "S011", "state": "출석", "memo": ""}, {"id": 166, "date": "2026-12-09", "sid": "S012", "state": "출석", "memo": ""}, {"id": 167, "date": "2026-12-10", "sid": "S001", "state": "출석", "memo": ""}, {"id": 168, "date": "2026-12-10", "sid": "S002", "state": "출석", "memo": ""}, {"id": 169, "date": "2026-12-10", "sid": "S003", "state": "출석", "memo": ""}, {"id": 170, "date": "2026-12-10", "sid": "S004", "state": "출석", "memo": ""}, {"id": 171, "date": "2026-12-10", "sid": "S005", "state": "출석", "memo": ""}, {"id": 172, "date": "2026-12-10", "sid": "S006", "state": "출석", "memo": ""}, {"id": 173, "date": "2026-12-10", "sid": "S007", "state": "출석", "memo": ""}, {"id": 174, "date": "2026-12-10", "sid": "S008", "state": "출석", "memo": ""}, {"id": 175, "date": "2026-12-10", "sid": "S011", "state": "출석", "memo": ""}, {"id": 176, "date": "2026-12-10", "sid": "S013", "state": "출석", "memo": ""}, {"id": 177, "date": "2026-12-11", "sid": "S001", "state": "출석", "memo": ""}, {"id": 178, "date": "2026-12-11", "sid": "S002", "state": "출석", "memo": ""}, {"id": 179, "date": "2026-12-11", "sid": "S003", "state": "출석", "memo": ""}, {"id": 180, "date": "2026-12-11", "sid": "S004", "state": "출석", "memo": ""}, {"id": 181, "date": "2026-12-11", "sid": "S005", "state": "출석", "memo": ""}, {"id": 182, "date": "2026-12-11", "sid": "S006", "state": "출석", "memo": ""}, {"id": 183, "date": "2026-12-11", "sid": "S007", "state": "출석", "memo": ""}, {"id": 184, "date": "2026-12-11", "sid": "S008", "state": "출석", "memo": ""}, {"id": 185, "date": "2026-12-11", "sid": "S011", "state": "출석", "memo": ""}, {"id": 186, "date": "2026-12-14", "sid": "S002", "state": "출석", "memo": ""}, {"id": 187, "date": "2026-12-14", "sid": "S004", "state": "출석", "memo": ""}, {"id": 188, "date": "2026-12-14", "sid": "S006", "state": "출석", "memo": ""}, {"id": 189, "date": "2026-12-14", "sid": "S008", "state": "출석", "memo": ""}, {"id": 190, "date": "2026-12-14", "sid": "S015", "state": "출석", "memo": ""}, {"id": 191, "date": "2026-12-14", "sid": "S016", "state": "출석", "memo": ""}, {"id": 192, "date": "2026-12-15", "sid": "S002", "state": "출석", "memo": ""}, {"id": 193, "date": "2026-12-15", "sid": "S004", "state": "출석", "memo": ""}, {"id": 194, "date": "2026-12-15", "sid": "S006", "state": "출석", "memo": ""}, {"id": 195, "date": "2026-12-15", "sid": "S008", "state": "출석", "memo": ""}, {"id": 196, "date": "2026-12-16", "sid": "S012", "state": "출석", "memo": ""}, {"id": 197, "date": "2026-12-21", "sid": "S015", "state": "출석", "memo": ""}, {"id": 198, "date": "2026-12-21", "sid": "S016", "state": "보강", "memo": ""}, {"id": 199, "date": "2026-12-23", "sid": "S012", "state": "출석", "memo": ""}, {"id": 200, "date": "2026-12-26", "sid": "S012", "state": "보강", "memo": ""}, {"id": 201, "date": "2026-12-28", "sid": "S015", "state": "결석(무료)", "memo": ""}], "payments": [{"id": 1, "date": "2026-10-19", "sid": "S018", "month": "2026-10", "kind": "재등록", "charge": 400000, "discount": 0, "paid": 400000, "method": "계좌이체", "paydate": "2026-10-19", "memo": "8회권"}, {"id": 2, "date": "2026-11-01", "sid": "S001", "month": "2026-11", "kind": "수강료", "charge": 340000, "discount": 0, "paid": 340000, "method": "카드", "paydate": "2026-11-04", "memo": ""}, {"id": 3, "date": "2026-11-01", "sid": "S002", "month": "2026-11", "kind": "수강료", "charge": 320000, "discount": 0, "paid": 320000, "method": "계좌이체", "paydate": "2026-11-05", "memo": ""}, {"id": 4, "date": "2026-11-01", "sid": "S003", "month": "2026-11", "kind": "수강료", "charge": 450000, "discount": 50000, "paid": 400000, "method": "계좌이체", "paydate": "2026-11-05", "memo": ""}, {"id": 5, "date": "2026-11-01", "sid": "S004", "month": "2026-11", "kind": "수강료", "charge": 430000, "discount": 0, "paid": 430000, "method": "카드", "paydate": "2026-11-04", "memo": ""}, {"id": 6, "date": "2026-11-01", "sid": "S005", "month": "2026-11", "kind": "수강료", "charge": 330000, "discount": 0, "paid": 330000, "method": "계좌이체", "paydate": "2026-11-05", "memo": ""}, {"id": 7, "date": "2026-11-01", "sid": "S006", "month": "2026-11", "kind": "수강료", "charge": 330000, "discount": 0, "paid": 330000, "method": "계좌이체", "paydate": "2026-11-05", "memo": ""}, {"id": 8, "date": "2026-11-01", "sid": "S007", "month": "2026-11", "kind": "수강료", "charge": 420000, "discount": 0, "paid": 420000, "method": "카드", "paydate": "2026-11-04", "memo": ""}, {"id": 9, "date": "2026-11-01", "sid": "S008", "month": "2026-11", "kind": "수강료", "charge": 400000, "discount": 0, "paid": 400000, "method": "계좌이체", "paydate": "2026-11-05", "memo": ""}, {"id": 10, "date": "2026-11-01", "sid": "S009", "month": "2026-11", "kind": "수강료", "charge": 260000, "discount": 20000, "paid": 240000, "method": "계좌이체", "paydate": "2026-11-05", "memo": ""}, {"id": 11, "date": "2026-11-01", "sid": "S010", "month": "2026-11", "kind": "수강료", "charge": 250000, "discount": 0, "paid": 250000, "method": "계좌이체", "paydate": "2026-11-05", "memo": ""}, {"id": 12, "date": "2026-11-01", "sid": "S011", "month": "2026-11", "kind": "수강료", "charge": 290000, "discount": 0, "paid": 290000, "method": "계좌이체", "paydate": "2026-11-05", "memo": ""}, {"id": 13, "date": "2026-11-04", "sid": "S012", "month": "2026-11", "kind": "재등록", "charge": 600000, "discount": 0, "paid": 600000, "method": "카드", "paydate": "2026-11-04", "memo": "10회권"}, {"id": 14, "date": "2026-11-10", "sid": "S017", "month": "2026-11", "kind": "재등록", "charge": 520000, "discount": 0, "paid": 520000, "method": "계좌이체", "paydate": "2026-11-10", "memo": "8회권"}, {"id": 15, "date": "2026-11-19", "sid": "S013", "month": "2026-11", "kind": "재등록", "charge": 650000, "discount": 0, "paid": 650000, "method": "계좌이체", "paydate": "2026-11-19", "memo": "10회권"}, {"id": 16, "date": "2026-12-01", "sid": "S001", "month": "2026-12", "kind": "수강료", "charge": 340000, "discount": 0, "paid": 340000, "method": "카드", "paydate": "2026-12-04", "memo": ""}, {"id": 17, "date": "2026-12-01", "sid": "S001", "month": "2026-12", "kind": "교재비", "charge": 30000, "discount": 0, "paid": 30000, "method": "카드", "paydate": "2026-12-04", "memo": "수학 교재"}, {"id": 18, "date": "2026-12-01", "sid": "S002", "month": "2026-12", "kind": "수강료", "charge": 320000, "discount": 0, "paid": 320000, "method": "계좌이체", "paydate": "2026-12-05", "memo": ""}, {"id": 19, "date": "2026-12-01", "sid": "S003", "month": "2026-12", "kind": "수강료", "charge": 450000, "discount": 50000, "paid": 400000, "method": "계좌이체", "paydate": "2026-12-05", "memo": ""}, {"id": 20, "date": "2026-12-01", "sid": "S004", "month": "2026-12", "kind": "수강료", "charge": 430000, "discount": 0, "paid": 430000, "method": "카드", "paydate": "2026-12-04", "memo": ""}, {"id": 21, "date": "2026-12-01", "sid": "S005", "month": "2026-12", "kind": "수강료", "charge": 330000, "discount": 0, "paid": 330000, "method": "계좌이체", "paydate": "2026-12-05", "memo": ""}, {"id": 22, "date": "2026-12-01", "sid": "S005", "month": "2026-12", "kind": "교재비", "charge": 25000, "discount": 0, "paid": 25000, "method": "계좌이체", "paydate": "2026-12-05", "memo": "영어 교재"}, {"id": 23, "date": "2026-12-01", "sid": "S006", "month": "2026-12", "kind": "수강료", "charge": 330000, "discount": 0, "paid": 0, "method": "", "paydate": "", "memo": ""}, {"id": 24, "date": "2026-12-01", "sid": "S007", "month": "2026-12", "kind": "수강료", "charge": 420000, "discount": 0, "paid": 420000, "method": "카드", "paydate": "2026-12-04", "memo": ""}, {"id": 25, "date": "2026-12-01", "sid": "S008", "month": "2026-12", "kind": "수강료", "charge": 400000, "discount": 0, "paid": 400000, "method": "계좌이체", "paydate": "2026-12-05", "memo": ""}, {"id": 26, "date": "2026-12-01", "sid": "S009", "month": "2026-12", "kind": "수강료", "charge": 260000, "discount": 20000, "paid": 240000, "method": "계좌이체", "paydate": "2026-12-05", "memo": ""}, {"id": 27, "date": "2026-12-01", "sid": "S011", "month": "2026-12", "kind": "수강료", "charge": 290000, "discount": 0, "paid": 100000, "method": "계좌이체", "paydate": "2026-12-09", "memo": ""}, {"id": 28, "date": "2026-12-01", "sid": "S014", "month": "2026-12", "kind": "재등록", "charge": 560000, "discount": 0, "paid": 560000, "method": "카드", "paydate": "2026-12-01", "memo": "8회권"}, {"id": 29, "date": "2026-12-01", "sid": "S015", "month": "2026-12", "kind": "재등록", "charge": 660000, "discount": 0, "paid": 660000, "method": "계좌이체", "paydate": "2026-12-02", "memo": "12회권"}, {"id": 30, "date": "2026-12-01", "sid": "S016", "month": "2026-12", "kind": "재등록", "charge": 600000, "discount": 0, "paid": 600000, "method": "카드", "paydate": "2026-12-01", "memo": "10회권"}], "teachers": [{"name": "김선생", "mode": "회당 단가", "rate": 45000, "pct": 0}, {"name": "이선생", "mode": "회당 단가", "rate": 40000, "pct": 0}, {"name": "박선생", "mode": "수강료 비율", "rate": 0, "pct": 40}, {"name": "정선생", "mode": "회당 단가", "rate": 50000, "pct": 0}, {"name": "최선생", "mode": "수강료 비율", "rate": 0, "pct": 35}]};
+
+let state = null;
+let armedKey = null;
+let toastTimer = null;
+let selState = '';
+let selMsg = '';
+
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function sampleState() { const s = clone(SAMPLE); s.isSample = true; return s; }
+function pad2(n) { return String(n).padStart(2, '0'); }
+function todayStr() { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function blankState() {
+  const d = new Date();
+  return {
+    isSample: false,
+    settings: { academy: '', ceo: '', phone: '', email: '', base: todayStr(),
+      month: d.getFullYear() + '-' + pad2(d.getMonth() + 1), wh: '3.3%', dueDay: 10, lowLeft: 3, expireDays: 14, account: '' },
+    students: [], attendance: [], payments: [], teachers: []
+  };
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s && s.settings && Array.isArray(s.students) && Array.isArray(s.attendance) && Array.isArray(s.payments) && Array.isArray(s.teachers)) {
+        if (typeof s.isSample !== 'boolean') s.isSample = false;
+        state = s; return;
+      }
+    }
+  } catch (e) {}
+  state = sampleState();
+}
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  if (toastTimer && typeof clearTimeout === 'function') { try { clearTimeout(toastTimer); } catch (e) {} }
+  toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+}
+function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+function parseDate(s) {
+  if (!s) return null;
+  const p = String(s).split('-');
+  if (p.length !== 3) return null;
+  const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  return isNaN(d.getTime()) ? null : d;
+}
+function fmtDate(d) { return d ? (d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate())) : '-'; }
+function daysBetween(a, b) { const x = new Date(a.getFullYear(), a.getMonth(), a.getDate()); const y = new Date(b.getFullYear(), b.getMonth(), b.getDate()); return Math.round((y - x) / 86400000); }
+function won(n) { const v = Math.round(Number(n) || 0); return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '원'; }
+function numOrNull(id) {
+  const el = document.getElementById(id);
+  if (!el) return null;
+  const raw = String(el.value === null || el.value === undefined ? '' : el.value).trim().replace(/,/g, '');
+  if (raw === '') return null;
+  const v = parseFloat(raw);
+  return isFinite(v) ? v : null;
+}
+
+/* ── 핵심 계산 (엑셀과 같은 규칙) ── */
+function recDeduct(st) { return (st === '출석' || st === '결석(유료)') ? 1 : 0; }
+function stuInfo(s) {
+  const recs = state.attendance.filter(function (a) { return a.sid === s.id; });
+  const used = recs.filter(function (a) { return recDeduct(a.state) === 1; }).length;
+  const cntAtt = recs.filter(function (a) { return a.state === '출석'; }).length;
+  const cntFree = recs.filter(function (a) { return a.state === '결석(무료)'; }).length;
+  const cntMake = recs.filter(function (a) { return a.state === '보강'; }).length;
+  const isJucha = s.type === '회차제';
+  const total = isJucha ? (Number(s.total) || 0) : null;
+  const left = isJucha ? Math.max(0, total - used) : null;
+  const base = parseDate(state.settings.base) || new Date();
+  const exp = parseDate(s.expire);
+  const dday = exp ? daysBetween(base, exp) : null;
+  const lowLeft = Number(state.settings.lowLeft) || 3;
+  const expD = Number(state.settings.expireDays) || 14;
+  let status;
+  if (s.status === '퇴원') status = '퇴원';
+  else if (isJucha) {
+    if (left <= 0) status = '회차 소진';
+    else if (exp && dday < 0) status = '만료';
+    else if (left <= lowLeft) status = '잔여 임박';
+    else if (exp && dday <= expD) status = '만료 임박';
+    else status = '정상';
+  } else {
+    if (s.status === '휴원') status = '휴원';
+    else if (exp && dday < 0) status = '기간 만료';
+    else if (exp && dday <= expD) status = '만료 임박';
+    else status = '재원';
+  }
+  return { used: used, cntAtt: cntAtt, cntFree: cntFree, cntMake: cntMake, total: total, left: left,
+    dday: dday, status: status, isJucha: isJucha, recs: recs };
+}
+function monthStats() {
+  const m = state.settings.month;
+  const rows = state.payments.filter(function (p) { return p.month === m; });
+  let bill = 0, paid = 0, unpaid = 0, cnt = 0;
+  rows.forEach(function (p) {
+    const net = (Number(p.charge) || 0) - (Number(p.discount) || 0);
+    const u = Math.max(0, net - (Number(p.paid) || 0));
+    bill += net; paid += (Number(p.paid) || 0); unpaid += u; if (u > 0) cnt++;
+  });
+  return { bill: bill, paid: paid, unpaid: unpaid, cnt: cnt, rate: bill > 0 ? paid / bill : 0, rows: rows };
+}
+function payStatus(p) {
+  const net = (Number(p.charge) || 0) - (Number(p.discount) || 0);
+  const u = Math.max(0, net - (Number(p.paid) || 0));
+  if (u <= 0) return '완납';
+  return (Number(p.paid) || 0) > 0 ? '부분 납부' : '미납';
+}
+function whRate() {
+  const w = state.settings.wh || '3.3%';
+  if (w === '3.3%') return 0.033;
+  if (w.indexOf('2.2%') === 0) return 0.022;
+  return 0;
+}
+function trunc10(x) { return Math.floor(x / 10) * 10; }
+function teacherStats() {
+  const m = state.settings.month;
+  const r = whRate();
+  return state.teachers.map(function (t) {
+    const stu = state.students.filter(function (s) { return s.teacher === t.name; });
+    const ids = {};
+    stu.forEach(function (s) { ids[s.id] = 1; });
+    const sess = state.attendance.filter(function (a) { return String(a.date).slice(0, 7) === m && recDeduct(a.state) === 1 && ids[a.sid]; }).length;
+    let paid = 0;
+    state.payments.forEach(function (p) {
+      if (p.month === m && ids[p.sid] && (p.kind === '수강료' || p.kind === '재등록')) paid += (Number(p.paid) || 0);
+    });
+    const fee = t.mode === '회당 단가' ? (Number(t.rate) || 0) * sess : Math.round(paid * (Number(t.pct) || 0) / 100);
+    const wh = trunc10(fee * r);
+    const net = fee - wh;
+    const diff = trunc10(fee * 0.033) - wh;
+    return { name: t.name, mode: t.mode, rate: t.rate, pct: t.pct, nstu: stu.length, sess: sess, paid: paid, fee: fee, wh: wh, net: net, diff: diff };
+  });
+}
+function ddayText(n) { if (n === null || n === undefined) return ''; if (n === 0) return 'D-0 (오늘)'; return n > 0 ? ('D-' + n) : ('D+' + Math.abs(n) + ' 지남'); }
+function statusPillCls(st) {
+  if (st === '회차 소진' || st === '만료' || st === '기간 만료' || st === '퇴원') return 'danger';
+  if (st.indexOf('임박') >= 0) return 'warn';
+  return 'ok';
+}
+
+/* ── 탭 ── */
+function showTab(name) {
+  if (armedKey) { armedKey = null; refreshStaticUI(); }
+  const panels = document.querySelectorAll('.panel');
+  for (let i = 0; i < panels.length; i++) panels[i].classList.toggle('active', panels[i].id === 'panel-' + name);
+  const btns = document.querySelectorAll('.tab-btn');
+  for (let i = 0; i < btns.length; i++) btns[i].classList.toggle('active', btns[i].getAttribute('data-tab') === name);
+}
+
+/* ── 2단계 확인(인라인) · 토스트 · 예시 배너 ── */
+function twoStep(key, fn) {
+  if (armedKey !== key) {
+    armedKey = key;
+    refreshStaticUI();
+    toast('한 번 더 누르면 실행됩니다. [취소]를 누르면 그만둡니다');
+    return;
+  }
+  armedKey = null;
+  refreshStaticUI();
+  fn();
+}
+function cancelArmed() {
+  if (!armedKey) return;
+  armedKey = null;
+  refreshStaticUI();
+  toast('취소했습니다');
+}
+function refreshStaticUI() {
+  const btns = document.querySelectorAll('[data-twostep]');
+  for (let i = 0; i < btns.length; i++) {
+    const b = btns[i];
+    const key = b.getAttribute('data-twostep');
+    const on = armedKey === key;
+    b.classList.toggle('armed', on);
+    const main = (typeof b.querySelector === 'function') ? b.querySelector('.btn-main') : null;
+    if (main) main.textContent = on ? b.getAttribute('data-armed-label') : b.getAttribute('data-label');
+  }
+  const cancels = document.querySelectorAll('[data-cancel-for]');
+  for (let i = 0; i < cancels.length; i++) cancels[i].hidden = armedKey !== cancels[i].getAttribute('data-cancel-for');
+  renderSampleBannerNote();
+}
+function renderSampleBannerNote() {
+  const note = document.getElementById('sampleBannerNote');
+  if (!note || !state || !state.isSample) return;
+  const n = state.students.length;
+  if (armedKey === 'clearSample') {
+    note.textContent = '정말 비울까요? 예시 수강생 ' + n + '명과 출결·수납·강사 정보가 모두 지워지고 빈 기록장이 됩니다. [취소 — 그만두기]를 누르면 그대로 남습니다.';
+  } else {
+    note.textContent = '지금 보이는 수강생 ' + n + '명(예: ' + (state.students[0] ? state.students[0].name : '') + ')과 출결·수납 기록은 실제 기록이 아닌 예시입니다. 내 정보를 입력하거나 [내 기록으로 비우기]를 누르면 예시가 사라지고 내 기록만 남습니다.';
+  }
+}
+function renderSampleBanner() {
+  const b = document.getElementById('sampleBanner');
+  if (!b) return;
+  const on = !!(state && state.isSample);
+  b.hidden = !on;
+  if (on) renderSampleBannerNote();
+}
+
+/* ── 셀렉트 채우기 ── */
+function fillSelect(el, items) {
+  if (!el) return;
+  const cur = el.value;
+  let html = '';
+  for (let i = 0; i < items.length; i++) html += '<option value="' + esc(items[i].v) + '">' + esc(items[i].t) + '</option>';
+  el.innerHTML = html;
+  let ok = false;
+  for (let i = 0; i < items.length; i++) if (items[i].v === cur) ok = true;
+  if (ok) el.value = cur;
+  else el.value = items.length ? items[0].v : '';
+}
+function studentItems() {
+  return state.students.map(function (s) { return { v: s.id, t: s.name + ' · ' + s.course + ' (' + s.id + ')' }; });
+}
+function teacherItems() {
+  return state.teachers.map(function (t) { return { v: t.name, t: t.name + ' (' + t.mode + ')' }; });
+}
+
+/* ── ① 출결 ── */
+function pickState(st) {
+  selState = (selState === st) ? '' : st;
+  syncStateChips();
+  attPreview();
+}
+function syncStateChips() {
+  const chips = document.querySelectorAll('#stateChips .chip');
+  for (let i = 0; i < chips.length; i++) chips[i].classList.toggle('on', chips[i].getAttribute('data-state') === selState);
+}
+function currentStudent(id) {
+  for (let i = 0; i < state.students.length; i++) if (state.students[i].id === id) return state.students[i];
+  return null;
+}
+function refreshAttForm() {
+  const el = document.getElementById('a_sid');
+  const box = document.getElementById('attStuBox');
+  if (!box) return;
+  const s = el ? currentStudent(el.value) : null;
+  if (!s) { box.textContent = '수강생을 고르면 잔여 회차와 만료 D-day가 표시됩니다'; return; }
+  const i = stuInfo(s);
+  box.textContent = s.name + ' · ' + s.course + ' · ' + s.teacher + ' · ' + s.type +
+    (i.isJucha ? (' · 잔여 ' + i.left + '회 / 총 ' + i.total + '회') : (' · 월 ' + won(s.fee))) +
+    (i.dday !== null ? (' · 만료 ' + (s.expire || '') + ' (' + ddayText(i.dday) + ')') : '') + ' · ' + i.status;
+  attPreview();
+}
+function attPreview() {
+  const box = document.getElementById('attPreview');
+  if (!box) return;
+  const el = document.getElementById('a_sid');
+  const s = el ? currentStudent(el.value) : null;
+  if (!s) { box.textContent = '수강생을 먼저 골라 주세요'; return; }
+  if (!selState) { box.textContent = '출결 상태를 한 번 눌러 주세요'; return; }
+  const d = document.getElementById('a_date').value || todayStr();
+  const dec = recDeduct(selState);
+  const i = stuInfo(s);
+  let after = '';
+  if (s.type === '회차제') after = ' → 저장 후 잔여 ' + Math.max(0, i.total - i.used - dec) + '회';
+  box.textContent = d + ' · ' + s.name + ' · ' + selState + (dec ? ' (1회 차감)' : ' (차감 없음)') + after;
+}
+function saveAtt() {
+  const el = document.getElementById('a_sid');
+  if (!el || !el.value) { toast('수강생을 먼저 골라 주세요'); return; }
+  if (!selState) { toast('출결 상태를 한 번 눌러 주세요'); return; }
+  const d = document.getElementById('a_date').value || todayStr();
+  let mx = 0;
+  state.attendance.forEach(function (a) { const n = Number(a.id) || 0; if (n > mx) mx = n; });
+  state.attendance.push({ id: mx + 1, date: d, sid: el.value, state: selState, memo: (document.getElementById('a_memo').value || '').trim() });
+  save();
+  document.getElementById('a_memo').value = '';
+  selState = '';
+  syncStateChips();
+  renderAll();
+  toast('출결을 저장했습니다');
+}
+function delAtt(id) {
+  const key = 'att:' + id;
+  if (armedKey !== key) { armedKey = key; renderAttList(); toast('한 번 더 누르면 삭제됩니다'); return; }
+  armedKey = null;
+  state.attendance = state.attendance.filter(function (a) { return Number(a.id) !== Number(id); });
+  save();
+  renderAll();
+  toast('출결 기록을 삭제했습니다');
+}
+function renderAttList() {
+  const box = document.getElementById('attList');
+  const cnt = document.getElementById('attCount');
+  if (cnt) cnt.textContent = state.attendance.length + '건';
+  if (!box) return;
+  if (!state.attendance.length) { box.innerHTML = '<p class="hint">아직 출결 기록이 없습니다. 위에서 첫 출결을 적어 보세요.</p>'; return; }
+  const list = state.attendance.slice().sort(function (a, b) { return (a.date < b.date ? 1 : (a.date > b.date ? -1 : Number(b.id) - Number(a.id))); });
+  let html = '';
+  for (let i = 0; i < list.length && i < 40; i++) {
+    const a = list[i];
+    const s = currentStudent(a.sid);
+    const armed = armedKey === 'att:' + a.id;
+    const dec = recDeduct(a.state);
+    html += '<div class="list-item"><div class="top"><span class="name">' + esc(a.date) + ' · ' + esc(s ? s.name : a.sid) + '</span>' +
+      '<span class="pill ' + (dec ? 'brand' : 'ok') + '">' + esc(a.state) + (dec ? ' · 1회 차감' : ' · 차감 0') + '</span></div>' +
+      (a.memo ? '<div class="meta">' + esc(a.memo) + '</div>' : '') +
+      '<div class="acts"><button type="button" class="btn btn-sm btn-danger' + (armed ? ' armed' : '') + '" onclick="delAtt(' + a.id + ')">' + (armed ? '한 번 더 누르면 삭제' : '삭제') + '</button>' +
+      (armed ? '<button type="button" class="btn btn-sm btn-ghost" onclick="cancelArmed()">취소</button>' : '') + '</div></div>';
+  }
+  box.innerHTML = html;
+}
+function renderStudents() {
+  const box = document.getElementById('stuList');
+  if (!box) return;
+  if (!state.students.length) { box.innerHTML = '<p class="hint">아직 수강생이 없습니다. 아래 [수강생 추가]에서 첫 수강생을 넣어 보세요.</p>'; return; }
+  let html = '';
+  state.students.forEach(function (s) {
+    const i = stuInfo(s);
+    const armed = armedKey === 'stu:' + s.id;
+    const leftTxt = i.isJucha ? ('잔여 ' + i.left + '회 / 총 ' + i.total + '회') : ('월 ' + won(s.fee) + ' · 월정액');
+    html += '<div class="list-item"><div class="top"><span class="name">' + esc(s.name) + ' <span style="font-weight:400;color:var(--muted);font-size:14px">' + esc(s.id) + '</span></span>' +
+      '<span class="pill ' + statusPillCls(i.status) + '">' + esc(i.status) + '</span></div>' +
+      '<div class="meta">' + esc(s.course) + ' · ' + esc(s.teacher) + ' · ' + leftTxt +
+      (i.dday !== null ? (' · 만료 ' + (s.expire || '') + ' (' + ddayText(i.dday) + ')') : '') + '</div>' +
+      '<div class="acts"><button type="button" class="btn btn-sm btn-danger' + (armed ? ' armed' : '') + '" onclick="delStudent(\'' + s.id + '\')">' + (armed ? '한 번 더 누르면 삭제' : '삭제') + '</button>' +
+      (armed ? '<button type="button" class="btn btn-sm btn-ghost" onclick="cancelArmed()">취소</button>' : '') + '</div></div>';
+  });
+  box.innerHTML = html;
+}
+function nextStudentId() {
+  let mx = 0;
+  state.students.forEach(function (s) { const n = parseInt(String(s.id).replace(/[^0-9]/g, ''), 10) || 0; if (n > mx) mx = n; });
+  return 'S' + String(mx + 1).padStart(3, '0');
+}
+function addStudent() {
+  const name = (document.getElementById('n_name').value || '').trim();
+  if (!name) { toast('수강생 이름을 넣어 주세요'); return; }
+  const type = document.getElementById('n_type').value || '월정액';
+  const fee = numOrNull('n_fee');
+  if (fee === null) { toast('기준 수강료를 넣어 주세요'); return; }
+  let total = null;
+  if (type === '회차제') {
+    total = numOrNull('n_total');
+    if (total === null || total <= 0) { toast('회차제는 총 회차를 넣어 주세요'); return; }
+  }
+  const id = nextStudentId();
+  const teacher = document.getElementById('n_teacher').value || (state.teachers[0] ? state.teachers[0].name : '');
+  state.students.push({ id: id, name: name, course: (document.getElementById('n_course').value || '').trim() || '미지정',
+    teacher: teacher, type: type, fee: fee, total: total, start: document.getElementById('n_start').value || todayStr(),
+    expire: document.getElementById('n_expire').value || '', status: '재원', discount: numOrNull('n_discount') || 0 });
+  save();
+  document.getElementById('n_name').value = '';
+  document.getElementById('n_course').value = '';
+  document.getElementById('n_fee').value = '';
+  document.getElementById('n_total').value = '';
+  document.getElementById('n_discount').value = '';
+  renderAll();
+  toast('수강생을 추가했습니다 (' + id + ')');
+}
+function delStudent(id) {
+  const key = 'stu:' + id;
+  if (armedKey !== key) { armedKey = key; renderStudents(); toast('한 번 더 누르면 삭제됩니다'); return; }
+  armedKey = null;
+  state.students = state.students.filter(function (s) { return s.id !== id; });
+  state.attendance = state.attendance.filter(function (a) { return a.sid !== id; });
+  state.payments = state.payments.filter(function (p) { return p.sid !== id; });
+  save();
+  renderAll();
+  toast('수강생을 삭제했습니다');
+}
+
+/* ── ② 수납 ── */
+function payPreview() {
+  const box = document.getElementById('payPreview');
+  if (!box) return;
+  const el = document.getElementById('p_sid');
+  const s = el ? currentStudent(el.value) : null;
+  if (!s) { box.textContent = '수강생을 먼저 골라 주세요'; return; }
+  const charge = numOrNull('p_charge');
+  if (charge === null) { box.textContent = '청구액을 넣으면 미납액이 계산됩니다'; return; }
+  const disc = numOrNull('p_discount') || 0;
+  const paid = numOrNull('p_paid') || 0;
+  const net = charge - disc;
+  const u = Math.max(0, net - paid);
+  box.textContent = s.name + ' · 청구 ' + won(charge) + ' − 할인 ' + won(disc) + ' = ' + won(net) + ' · 납부 ' + won(paid) + ' → ' + (u <= 0 ? '완납' : (paid > 0 ? '부분 납부 · 미납 ' : '미납 · 미납 ') + won(u));
+}
+function savePay() {
+  const el = document.getElementById('p_sid');
+  if (!el || !el.value) { toast('수강생을 먼저 골라 주세요'); return; }
+  const charge = numOrNull('p_charge');
+  if (charge === null) { toast('청구액을 넣어 주세요'); return; }
+  let month = (document.getElementById('p_month').value || '').trim();
+  if (!/^\d{4}-\d{2}$/.test(month)) month = state.settings.month;
+  let mx = 0;
+  state.payments.forEach(function (p) { const n = Number(p.id) || 0; if (n > mx) mx = n; });
+  state.payments.push({ id: mx + 1, date: document.getElementById('p_date').value || todayStr(), sid: el.value,
+    month: month, kind: document.getElementById('p_kind').value || '수강료', charge: charge,
+    discount: numOrNull('p_discount') || 0, paid: numOrNull('p_paid') || 0,
+    method: document.getElementById('p_method').value || '', paydate: document.getElementById('p_paydate').value || '', memo: '' });
+  save();
+  document.getElementById('p_charge').value = '';
+  document.getElementById('p_discount').value = '';
+  document.getElementById('p_paid').value = '';
+  renderAll();
+  toast('수납 기록을 저장했습니다');
+}
+function markPaid(id) {
+  const key = 'paid:' + id;
+  if (armedKey !== key) { armedKey = key; renderPayList(); toast('한 번 더 누르면 완납 처리됩니다'); return; }
+  armedKey = null;
+  state.payments.forEach(function (p) {
+    if (Number(p.id) === Number(id)) {
+      p.paid = Math.max(0, (Number(p.charge) || 0) - (Number(p.discount) || 0));
+      if (!p.paydate) p.paydate = todayStr();
+    }
+  });
+  save();
+  renderAll();
+  toast('완납 처리했습니다');
+}
+function delPay(id) {
+  const key = 'pay:' + id;
+  if (armedKey !== key) { armedKey = key; renderPayList(); toast('한 번 더 누르면 삭제됩니다'); return; }
+  armedKey = null;
+  state.payments = state.payments.filter(function (p) { return Number(p.id) !== Number(id); });
+  save();
+  renderAll();
+  toast('수납 기록을 삭제했습니다');
+}
+function renderPaySummary() {
+  const hero = document.getElementById('payHero');
+  const rows = document.getElementById('payRows');
+  const hint = document.getElementById('payMonthHint');
+  if (!hero) return;
+  const m = monthStats();
+  const st = state.settings;
+  hero.innerHTML = '<div class="lbl">' + esc(st.month) + ' 이번 달 청구 순액</div>' +
+    '<div class="big">' + won(m.bill) + '</div>' +
+    '<div class="sub">수납 ' + won(m.paid) + ' · 미납 ' + won(m.unpaid) + ' · 수납률 ' + (Math.round(m.rate * 1000) / 10) + '%</div>';
+  rows.innerHTML =
+    '<div class="row"><span class="k">이번 달 청구 순액</span><span class="v">' + won(m.bill) + '</span></div>' +
+    '<div class="row"><span class="k">이번 달 수납액</span><span class="v">' + won(m.paid) + '</span></div>' +
+    '<div class="row"><span class="k">이번 달 미납액</span><span class="v">' + won(m.unpaid) + '</span></div>' +
+    '<div class="row"><span class="k">미납 건수</span><span class="v">' + m.cnt + '건</span></div>' +
+    '<div class="row total"><span class="k">수납률</span><span class="v">' + (Math.round(m.rate * 1000) / 10) + '%</span></div>';
+  if (hint) hint.textContent = '기준월은 [⑤ 설정·백업]에서 바꿀 수 있습니다. 지금 기준월: ' + st.month;
+}
+function renderPayList() {
+  const box = document.getElementById('payList');
+  const cnt = document.getElementById('payCount');
+  if (cnt) cnt.textContent = state.payments.length + '건';
+  if (!box) return;
+  if (!state.payments.length) { box.innerHTML = '<p class="hint">아직 수납 기록이 없습니다. 위에서 첫 수납을 적어 보세요.</p>'; return; }
+  const list = state.payments.slice().sort(function (a, b) { return (a.date < b.date ? 1 : (a.date > b.date ? -1 : Number(b.id) - Number(a.id))); });
+  let html = '';
+  for (let i = 0; i < list.length && i < 40; i++) {
+    const p = list[i];
+    const s = currentStudent(p.sid);
+    const stt = payStatus(p);
+    const net = (Number(p.charge) || 0) - (Number(p.discount) || 0);
+    const u = Math.max(0, net - (Number(p.paid) || 0));
+    const armed = armedKey === 'pay:' + p.id;
+    const armedPaid = armedKey === 'paid:' + p.id;
+    const cls = stt === '완납' ? 'ok' : (stt === '부분 납부' ? 'warn' : 'danger');
+    html += '<div class="list-item"><div class="top"><span class="name">' + esc(p.month) + ' · ' + esc(s ? s.name : p.sid) + ' <span style="font-weight:400;color:var(--muted);font-size:14px">' + esc(p.kind) + '</span></span>' +
+      '<span class="pill ' + cls + '">' + esc(stt) + '</span></div>' +
+      '<div class="meta">청구 ' + won(p.charge) + (Number(p.discount) ? ' − 할인 ' + won(p.discount) : '') + ' · 납부 ' + won(p.paid) + (u > 0 ? ' · 미납 ' + won(u) : '') + (p.paydate ? ' · 납부일 ' + esc(p.paydate) : '') + '</div>' +
+      '<div class="acts">' +
+      (u > 0 ? '<button type="button" class="btn btn-sm btn-sec' + (armedPaid ? ' armed' : '') + '" onclick="markPaid(' + p.id + ')">' + (armedPaid ? '한 번 더 누르면 완납 처리' : '완납 처리') + '</button>' : '') +
+      '<button type="button" class="btn btn-sm btn-danger' + (armed ? ' armed' : '') + '" onclick="delPay(' + p.id + ')">' + (armed ? '한 번 더 누르면 삭제' : '삭제') + '</button>' +
+      (armed || armedPaid ? '<button type="button" class="btn btn-sm btn-ghost" onclick="cancelArmed()">취소</button>' : '') +
+      '</div></div>';
+  }
+  box.innerHTML = html;
+}
+
+/* ── ③ 강사료 ── */
+function tchPreview() {
+  const box = document.getElementById('tchPreview');
+  if (!box) return;
+  const name = (document.getElementById('t_name').value || '').trim();
+  const mode = document.getElementById('t_mode').value || '회당 단가';
+  if (!name) { box.textContent = '강사명을 넣어 주세요'; return; }
+  if (mode === '회당 단가') {
+    const r = numOrNull('t_rate');
+    box.textContent = name + ' · 회당 단가 ' + (r === null ? '—' : won(r)) + ' × 이번 달 수업 횟수';
+  } else {
+    const p = numOrNull('t_pct');
+    box.textContent = name + ' · 이번 달 담당 수강료 수납액 × ' + (p === null ? '—' : p + '%');
+  }
+}
+function addTeacher() {
+  const name = (document.getElementById('t_name').value || '').trim();
+  if (!name) { toast('강사명을 넣어 주세요'); return; }
+  for (let i = 0; i < state.teachers.length; i++) if (state.teachers[i].name === name) { toast('같은 이름의 강사가 이미 있습니다'); return; }
+  const mode = document.getElementById('t_mode').value || '회당 단가';
+  const rate = numOrNull('t_rate') || 0;
+  const pct = numOrNull('t_pct') || 0;
+  if (mode === '회당 단가' && !rate) { toast('회당 단가를 넣어 주세요'); return; }
+  if (mode === '수강료 비율' && !pct) { toast('수강료 비율(%)을 넣어 주세요'); return; }
+  state.teachers.push({ name: name, mode: mode, rate: rate, pct: pct });
+  save();
+  document.getElementById('t_name').value = '';
+  document.getElementById('t_rate').value = '';
+  document.getElementById('t_pct').value = '';
+  renderAll();
+  toast('강사를 추가했습니다');
+}
+function delTeacher(name) {
+  const key = 'tch:' + name;
+  if (armedKey !== key) { armedKey = key; renderTch(); toast('한 번 더 누르면 삭제됩니다'); return; }
+  armedKey = null;
+  let used = 0;
+  state.students.forEach(function (s) { if (s.teacher === name) used++; });
+  if (used > 0) { renderTch(); toast('담당 수강생이 ' + used + '명 있어 삭제할 수 없습니다. 먼저 수강생을 정리해 주세요'); return; }
+  state.teachers = state.teachers.filter(function (t) { return t.name !== name; });
+  save();
+  renderAll();
+  toast('강사를 삭제했습니다');
+}
+function renderTch() {
+  const hero = document.getElementById('tchHero');
+  const rows = document.getElementById('tchRows');
+  const note = document.getElementById('tchNote');
+  const list = document.getElementById('tchList');
+  const cnt = document.getElementById('tchCount');
+  if (cnt) cnt.textContent = state.teachers.length + '명';
+  const ts = teacherStats();
+  let fee = 0, wh = 0, net = 0;
+  ts.forEach(function (t) { fee += t.fee; wh += t.wh; net += t.net; });
+  if (hero) {
+    hero.innerHTML = '<div class="lbl">' + esc(state.settings.month) + ' 이번 달 강사료 합계</div>' +
+      '<div class="big">' + won(fee) + '</div>' +
+      '<div class="sub">원천징수 ' + won(wh) + ' · 실지급액 ' + won(net) + '</div>';
+  }
+  if (rows) {
+    rows.innerHTML =
+      '<div class="row"><span class="k">강사료 합계</span><span class="v">' + won(fee) + '</span></div>' +
+      '<div class="row"><span class="k">원천징수 합계 (' + esc(state.settings.wh) + ')</span><span class="v">' + won(wh) + '</span></div>' +
+      '<div class="row total"><span class="k">실지급액 합계</span><span class="v">' + won(net) + '</span></div>';
+  }
+  if (note) {
+    note.textContent = '원천징수율은 [⑤ 설정·백업]에서 고른 값(' + state.settings.wh + ')을 적용합니다. ' +
+      '2.2%는 세금 감면이 아니라 원천징수율 축소(5월 종소세 신고 시 환급 감소·추가 납부 가능), 실제 적용률은 세무사·국세청 확인 필요. ' +
+      '비율제 강사의 강사료는 이번 달 실제 납부된 수강료(교재비 제외) 기준입니다.';
+  }
+  if (!list) return;
+  if (!ts.length) { list.innerHTML = '<p class="hint">아직 강사가 없습니다. 아래 [강사 추가]에서 첫 강사를 넣어 보세요.</p>'; return; }
+  let html = '';
+  ts.forEach(function (t) {
+    const armed = armedKey === 'tch:' + t.name;
+    html += '<div class="list-item"><div class="top"><span class="name">' + esc(t.name) + ' <span style="font-weight:400;color:var(--muted);font-size:14px">' + esc(t.mode) + '</span></span>' +
+      '<span class="pill brand">' + (t.mode === '회당 단가' ? ('수업 ' + t.sess + '회 × ' + won(t.rate)) : ('수납 ' + won(t.paid) + ' × ' + t.pct + '%')) + '</span></div>' +
+      '<div class="meta">담당 수강생 ' + t.nstu + '명 · 이번 달 수업 ' + t.sess + '회 · 이번 달 수납 ' + won(t.paid) + '</div>' +
+      '<div class="meta"><b>강사료 ' + won(t.fee) + '</b> − 원천징수 ' + won(t.wh) + ' = <b>실지급 ' + won(t.net) + '</b>' + (t.diff > 0 ? ' (3.3% 기준보다 ' + won(t.diff) + ' 덜 뗌)' : '') + '</div>' +
+      '<div class="acts"><button type="button" class="btn btn-sm btn-danger' + (armed ? ' armed' : '') + '" onclick="delTeacher(\'' + esc(t.name) + '\')">' + (armed ? '한 번 더 누르면 삭제' : '삭제') + '</button>' +
+      (armed ? '<button type="button" class="btn btn-sm btn-ghost" onclick="cancelArmed()">취소</button>' : '') + '</div></div>';
+  });
+  list.innerHTML = html;
+}
+
+/* ── ④ 청구서·영수증·문구 ── */
+function docInfo() {
+  const el = document.getElementById('d_sid');
+  const s = el ? currentStudent(el.value) : null;
+  if (!s) return null;
+  const i = stuInfo(s);
+  const tuition = s.type === '회차제' ? (Number(s.fee) || 0) * (Number(s.total) || 0) : (Number(s.fee) || 0);
+  const discount = Number(s.discount) || 0;
+  const total = tuition - discount;
+  return { s: s, info: i, tuition: tuition, discount: discount, total: total };
+}
+function renderDocs() {
+  const cbox = document.getElementById('docCharge');
+  const rbox = document.getElementById('docReceipt');
+  if (!cbox) return;
+  const d = docInfo();
+  const st = state.settings;
+  const month = (document.getElementById('d_month').value || st.month || '').trim();
+  const due = document.getElementById('d_due').value || '';
+  const start = document.getElementById('d_start').value || '';
+  const end = document.getElementById('d_end').value || '';
+  if (!d) {
+    cbox.innerHTML = '<p class="hint">수강생을 고르면 청구서가 자동으로 완성됩니다.</p>';
+    if (rbox) rbox.innerHTML = '<p class="hint">수강생을 고르면 영수증이 자동으로 완성됩니다.</p>';
+    return;
+  }
+  const s = d.s;
+  cbox.innerHTML =
+    '<div class="doc-title">수강료 청구서</div>' +
+    '<div class="doc-sub">청구번호 ' + esc(month) + '-' + esc(s.id) + '</div>' +
+    '<table><tr><th>수신</th><td>' + esc(s.name) + ' 귀하</td><th>발신</th><td>' + esc(st.academy || '학원명') + '</td></tr>' +
+    '<tr><th>과정</th><td>' + esc(s.course) + ' · ' + esc(s.teacher) + '</td><th>청구월</th><td>' + esc(month) + '</td></tr></table>' +
+    '<table><tr><th>항목</th><th>내용</th><th style="text-align:right">금액</th></tr>' +
+    '<tr><td>수강료</td><td>' + (s.type === '회차제' ? (won(s.fee) + ' × ' + s.total + '회') : '월 수강료') + '</td><td class="r">' + won(d.tuition) + '</td></tr>' +
+    (d.discount ? '<tr><td>할인</td><td>장학·형제 할인 등</td><td class="r">- ' + won(d.discount) + '</td></tr>' : '') +
+    '<tr><th colspan="2">합계</th><td class="r">' + won(d.total) + '</td></tr></table>' +
+    '<p><b>납부기한</b> ' + (due ? esc(due.replace(/-/g, '. ')) : '—') + ' 까지<br><b>입금계좌</b> ' + esc(st.account || '—') + '</p>' +
+    '<p>위 금액을 ' + esc(month) + '분 수강료로 청구합니다. 납부기한까지 입금해 주시면 감사하겠습니다.</p>' +
+    '<p class="small">' + esc(st.academy || '') + ' · ' + esc(st.ceo || '') + ' · ' + esc(st.phone || '') + ' · ' + esc(st.email || '') + '</p>' +
+    '<p class="small">※ 교습비 반환은 학원법 시행령 별표 4와 학원 게시 기준에 따릅니다(1개월 이내: 시작 전 전액 / 1/3 경과 전 2/3 / 1/2 경과 전 1/2).</p>';
+  if (rbox) {
+    const serial = (due || todayStr()).replace(/-/g, '').slice(0, 8) + '-' + s.id;
+    rbox.innerHTML =
+      '<div class="doc-title">교습비등 영수증</div>' +
+      '<div class="doc-sub">일련번호 ' + esc(serial) + ' · 1부 교부 / 1부 학원 보관</div>' +
+      '<table><tr><th>납부자 성명</th><td>' + esc(s.name) + '</td><th>교습과목</th><td>' + esc(s.course) + '</td></tr>' +
+      '<tr><th>교습기간</th><td>' + esc(start ? start.replace(/-/g, '.') : '—') + ' ~ ' + esc(end ? end.replace(/-/g, '.') : '—') + '</td><th>담당강사</th><td>' + esc(s.teacher) + '</td></tr></table>' +
+      '<table><tr><th>납부 명세</th><th>내용</th><th style="text-align:right">금액</th></tr>' +
+      '<tr><td>교습비</td><td>' + (s.type === '회차제' ? (won(s.fee) + ' × ' + s.total + '회' + (d.discount ? ' − 할인 ' + won(d.discount) : '')) : ('수강료 ' + won(s.fee) + (d.discount ? ' − 할인 ' + won(d.discount) : ''))) + '</td><td class="r">' + won(d.tuition - d.discount) + '</td></tr>' +
+      '<tr><th colspan="2">합계</th><td class="r">' + won(d.total) + '</td></tr></table>' +
+      '<p>위 금액을 정히 영수하였음을 증명합니다.</p>' +
+      '<p class="small">발급일 ' + esc(todayStr().replace(/-/g, '. ')) + ' · ' + esc(st.academy || '') + ' 대표 ' + esc(st.ceo || '') + ' (서명 또는 인)</p>' +
+      '<p class="small">※ 「학원의 설립·운영 및 과외교습에 관한 법률」 제15조 제1항·시행규칙 제15조 제2항(별지 제24호서식 항목: 성명·교습과목·교습기간·금액·발급일). 교습과목은 등록·신고한 명칭 그대로 적어 주세요.</p>';
+  }
+}
+function printDoc(kind) {
+  const area = document.getElementById('printArea');
+  const src = document.getElementById(kind === 'charge' ? 'docCharge' : 'docReceipt');
+  if (!area || !src) return;
+  area.innerHTML = src.innerHTML;
+  document.body.classList.add('printing');
+  try { if (typeof window !== 'undefined' && window.print) window.print(); } catch (e) {}
+  if (typeof setTimeout === 'function') setTimeout(function () { document.body.classList.remove('printing'); }, 800);
+  toast('인쇄 화면을 열었습니다. 프린터 대신 [PDF로 저장]을 골라도 됩니다');
+}
+function pickMsg(type) {
+  selMsg = type;
+  const chips = document.querySelectorAll('#msgChips .chip');
+  for (let i = 0; i < chips.length; i++) chips[i].classList.toggle('on', chips[i].getAttribute('data-msg') === type);
+  renderMsg();
+}
+function msgText(type) {
+  const d = docInfo();
+  if (!d) return '수강생을 먼저 골라 주세요.';
+  const s = d.s; const st = state.settings;
+  const acd = st.academy || '학원';
+  const head = '[' + acd + '] ' + s.name + ' 학부모님, ';
+  const m = monthStats();
+  let myUnpaid = 0, myPaid = 0, myNet = 0;
+  state.payments.forEach(function (p) {
+    if (p.sid === s.id && p.month === st.month) {
+      const net = (Number(p.charge) || 0) - (Number(p.discount) || 0);
+      myNet += net; myPaid += (Number(p.paid) || 0); myUnpaid += Math.max(0, net - (Number(p.paid) || 0));
+    }
+  });
+  const nl = '\n';
+  if (type === 'bill') {
+    return head + '안녕하세요. ' + st.month + ' 수강료 안내드립니다.' + nl +
+      '· 과정: ' + s.course + ' (' + s.teacher + ')' + nl +
+      '· 청구 금액: ' + won(myNet > 0 ? myNet : d.total) + nl +
+      '· 납부기한: ' + (st.dueDay || 10) + '일까지' + nl +
+      '· 입금계좌: ' + (st.account || '학원 안내') + nl +
+      '확인 후 입금해 주시면 감사하겠습니다. 문의는 이 대화로 답장 주세요.';
+  }
+  if (type === 'unpaid1') {
+    return head + st.month + ' 수강료 ' + won(myUnpaid > 0 ? myUnpaid : myNet) + '원이 아직 입금 확인되지 않아 정중히 안내드립니다.' + nl +
+      '· 청구 금액: ' + won(myNet) + '원 · 납부 확인: ' + won(myPaid) + '원 · 남은 금액: ' + won(myUnpaid > 0 ? myUnpaid : myNet) + '원' + nl +
+      '· 입금계좌: ' + (st.account || '학원 안내') + nl +
+      '이미 입금하셨다면 너그러이 양해 부탁드립니다.';
+  }
+  if (type === 'unpaid2') {
+    return head + st.month + ' 수강료 ' + won(myUnpaid > 0 ? myUnpaid : myNet) + '원 납부가 아직 확인되지 않아 다시 한번 안내드립니다.' + nl +
+      '형편상 납부가 어려우시면 편하게 말씀해 주세요. 분할 납부 가능 여부를 함께 안내드리겠습니다.' + nl +
+      '· 입금계좌: ' + (st.account || '학원 안내');
+  }
+  if (type === 'renew') {
+    return head + s.course + ' 수업을 꾸준히 들어 주셔서 감사합니다.' + nl +
+      (s.type === '회차제'
+        ? ('잔여 회차 ' + d.info.left + '회' + (s.expire ? ' · 수강 만료일 ' + s.expire : '') + '입니다. 다음 회차권을 미리 등록하시면 끊김 없이 수업을 이어 갈 수 있습니다.')
+        : ('다음 달 수강 안내드립니다.' + (s.expire ? ' 수강기간은 ' + s.expire + '까지입니다.' : ''))) + nl +
+      '· 다음 수강료: ' + won(s.type === '회차제' ? (s.fee * (s.total || 0)) : s.fee) + (s.type === '회차제' ? (' (총 ' + s.total + '회)') : ' (월 기준)') + nl +
+      '재등록 의사를 알려 주시면 자리를 잡아 두겠습니다.';
+  }
+  if (type === 'left') {
+    if (s.type === '회차제') {
+      return head + s.course + ' 잔여 회차가 ' + d.info.left + '회 남았습니다.' + (s.expire ? (' (수강 만료일 ' + s.expire + ')') : '') + nl +
+        '남은 회차 안에 수업을 마칠 수 있도록 일정을 확인해 주세요. 회차권 재등록은 학원으로 편하게 문의해 주세요.';
+    }
+    return head + s.course + ' 다음 달 수강료를 안내드립니다. ' + won(s.fee) + '(월 기준)입니다. 문의는 이 대화로 답장 주세요.';
+  }
+  return '';
+}
+function renderMsg() {
+  const box = document.getElementById('msgBox');
+  if (!box) return;
+  box.value = selMsg ? msgText(selMsg) : '위에서 문구 종류를 한 번 눌러 주세요.';
+}
+function copyMsg() {
+  const box = document.getElementById('msgBox');
+  if (!box || !box.value || !selMsg) { toast('먼저 문구 종류를 골라 주세요'); return; }
+  if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(box.value).then(function () { toast('문구를 복사했습니다'); }, function () { toast('복사가 막히면 문구를 길게 눌러 복사해 주세요'); });
+  } else { toast('문구를 길게 눌러 복사해 주세요'); }
+  try { box.focus(); box.select(); } catch (e) {}
+}
+
+/* ── CSV / 백업 파일 ── */
+function download(name, text, mime) {
+  const blob = new Blob([text], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+function csvCell(v) { const s = String(v === null || v === undefined ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function exportCsv() {
+  const lines = ['구분,날짜,수강생ID,성명,상태또는구분,금액,메모'];
+  const att = state.attendance.slice().sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+  att.forEach(function (a) {
+    const s = currentStudent(a.sid);
+    lines.push(['출결', a.date, a.sid, s ? s.name : '', a.state, recDeduct(a.state), a.memo || ''].map(csvCell).join(','));
+  });
+  const pay = state.payments.slice().sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+  pay.forEach(function (p) {
+    const s = currentStudent(p.sid);
+    const net = (Number(p.charge) || 0) - (Number(p.discount) || 0);
+    lines.push(['수납', p.date, p.sid, s ? s.name : '', p.month + ' ' + p.kind, p.charged || p.charge, '할인 ' + (p.discount || 0) + ' / 납부 ' + (p.paid || 0) + ' / ' + payStatus(p)].map(csvCell).join(','));
+  });
+  download('academy_tuition_' + todayStr() + '.csv', '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+  toast('출결·수납 표 파일을 내려받았습니다');
+}
+function backupJson() {
+  download('academy_tuition_backup_' + todayStr() + '.json', JSON.stringify(state, null, 2), 'application/json');
+  toast('백업 파일을 내려받았습니다');
+}
+function restoreJson(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function () {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!data || !data.settings || !Array.isArray(data.students) || !Array.isArray(data.attendance) || !Array.isArray(data.payments) || !Array.isArray(data.teachers)) throw new Error('bad');
+      data.isSample = data.isSample === true;
+      state = data;
+      armedKey = null;
+      save(); renderAll(); toast('백업 파일을 불러왔습니다');
+    } catch (e) { toast('백업 파일을 읽을 수 없습니다. 이 계산기에서 받은 백업 파일(JSON)인지 확인해 주세요'); }
+  };
+  reader.readAsText(file);
+  ev.target.value = '';
+}
+
+/* ── ⑤ 설정 ── */
+function readNumField(id, fallback) {
+  const el = document.getElementById(id);
+  const raw = String(el.value === null || el.value === undefined ? '' : el.value).trim().replace(/,/g, '');
+  if (raw === '') { el.value = fallback; return fallback; }
+  const v = parseFloat(raw);
+  if (!isFinite(v) || v < 0) { el.value = fallback; return fallback; }
+  if (raw !== String(v)) el.value = v;
+  return v;
+}
+function fillSettings() {
+  const s = state.settings;
+  document.getElementById('s_academy').value = s.academy || '';
+  document.getElementById('s_ceo').value = s.ceo || '';
+  document.getElementById('s_phone').value = s.phone || '';
+  document.getElementById('s_email').value = s.email || '';
+  document.getElementById('s_base').value = s.base || todayStr();
+  document.getElementById('s_month').value = s.month || '';
+  document.getElementById('s_account').value = s.account || '';
+  document.getElementById('s_due').value = (s.dueDay === null || s.dueDay === undefined) ? 10 : s.dueDay;
+  document.getElementById('s_lowleft').value = (s.lowLeft === null || s.lowLeft === undefined) ? 3 : s.lowLeft;
+  document.getElementById('s_expire').value = (s.expireDays === null || s.expireDays === undefined) ? 14 : s.expireDays;
+  document.getElementById('s_wh').value = s.wh || '3.3%';
+  if (document.getElementById('d_month') && !document.getElementById('d_month').value) document.getElementById('d_month').value = s.month || '';
+  if (document.getElementById('p_month') && !document.getElementById('p_month').value) document.getElementById('p_month').value = s.month || '';
+}
+function saveSettings() {
+  if (!state || !state.settings) return;
+  const s = state.settings;
+  s.academy = document.getElementById('s_academy').value.trim();
+  s.ceo = document.getElementById('s_ceo').value.trim();
+  s.phone = document.getElementById('s_phone').value.trim();
+  s.email = document.getElementById('s_email').value.trim();
+  s.base = document.getElementById('s_base').value || todayStr();
+  s.month = (document.getElementById('s_month').value || '').trim() || s.month;
+  s.account = document.getElementById('s_account').value.trim();
+  s.dueDay = readNumField('s_due', 10);
+  s.lowLeft = readNumField('s_lowleft', 3);
+  s.expireDays = readNumField('s_expire', 14);
+  s.wh = document.getElementById('s_wh').value || '3.3%';
+  save();
+  renderAll();
+}
+function doLoadSample() { state = sampleState(); save(); renderAll(); toast('예시 데이터를 다시 넣었습니다'); }
+function doResetTerm() {
+  state.attendance = [];
+  state.payments = [];
+  state.isSample = false;
+  save(); renderAll();
+  toast('출결·수납 내역만 비웠습니다. 수강생·강사 명단과 단가는 그대로입니다');
+}
+function doResetAll() { state = sampleState(); save(); renderAll(); toast('전체 초기화했습니다. 예시 데이터 상태로 돌아왔습니다'); }
+function doClearSample() { state = blankState(); save(); renderAll(); toast('예시 데이터를 비웠습니다. [① 출결·회차]의 [수강생 추가]에서 내 수강생을 넣어 보세요'); }
+
+function renderAll() {
+  renderSampleBanner();
+  fillSettings();
+  fillSelect(document.getElementById('a_sid'), studentItems());
+  fillSelect(document.getElementById('p_sid'), studentItems());
+  fillSelect(document.getElementById('d_sid'), studentItems());
+  fillSelect(document.getElementById('n_teacher'), teacherItems());
+  syncStateChips();
+  refreshAttForm();
+  renderAttList();
+  renderStudents();
+  renderPaySummary();
+  renderPayList();
+  renderTch();
+  renderDocs();
+  renderMsg();
+  tchPreview();
+  refreshStaticUI();
+  const line = document.getElementById('storeLine');
+  if (line) {
+    const m = monthStats();
+    line.textContent = (state.settings.academy || '우리 학원') + ' · ' + state.settings.month + ' · 청구 ' + won(m.bill) + ' · 미납 ' + won(m.unpaid) + ' · 수강생 ' + state.students.length + '명';
+  }
+}
+
+(function init() {
+  load();
+  document.getElementById('a_date').value = todayStr();
+  document.getElementById('p_date').value = todayStr();
+  renderAll();
+})();
+</script>
+</body>
+</html>
