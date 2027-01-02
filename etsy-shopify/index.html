@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Etsy &amp; Shopify Profit Calculator</title>
+<style>
+  :root {
+    --brand: #4A2545; --brand-soft: #6B3A63; --brand-dark: #2E1629;
+    --accent: #C98A24; --accent-bg: #FBF1DA; --accent-line: #E9CD93;
+    --bg: #FAF8F4; --card: #FFFFFF; --text: #2B1F2C; --muted: #6C5F6D; --line: #D9CFC4;
+    --ok: #2F7A5A; --ok-bg: #E6F2EB; --warn: #7A4E00; --warn-bg: #FDF0D5;
+    --danger: #B42318; --danger-bg: #FBE9E7;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; padding-bottom: env(safe-area-inset-bottom); }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.55;
+    -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+  header { background: var(--brand); color: #fff; padding: calc(14px + env(safe-area-inset-top)) 16px 14px; }
+  header .inner { max-width: 1040px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 20px; line-height: 1.35; letter-spacing: -0.01em; }
+  header .sub { font-size: 14px; color: #EBD8E6; margin-top: 4px; line-height: 1.45; }
+  .badge-rate { background: var(--accent); color: #fff; font-size: 13px; font-weight: 800; padding: 7px 12px; border-radius: 6px; white-space: nowrap; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 12px; }
+
+  /* Sample data banner */
+  .sample-banner { background: var(--accent-bg); border: 2px solid var(--accent-line); border-left: 7px solid var(--accent); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .sample-banner .sb-title { display: block; font-size: 18px; font-weight: 800; color: var(--warn); line-height: 1.4; }
+  .sample-banner p { margin: 6px 0 12px; font-size: 15px; color: var(--text); }
+
+  .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .tab-btn { font-family: inherit; font-size: 15px; font-weight: 800; min-height: 52px; padding: 8px 4px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--text); cursor: pointer; line-height: 1.25; }
+  .tab-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--brand); border-radius: 8px; padding: 12px; min-width: 0; overflow: hidden; }
+  .kpi.honey { border-left-color: var(--accent); }
+  .kpi .lbl { font-size: 14px; color: var(--muted); font-weight: 700; line-height: 1.35; }
+  .kpi .val { font-size: 22px; font-weight: 800; color: var(--text); margin-top: 2px; overflow-wrap: anywhere; }
+  .kpi.honey .val { color: var(--accent); }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 12px; overflow: hidden; min-width: 0; }
+  .card h2 { margin: 0 0 12px; font-size: 19px; line-height: 1.35; color: var(--brand); }
+  .hint { font-size: 15px; color: var(--muted); margin: 8px 0 0; line-height: 1.55; }
+
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .grid2 > * { min-width: 0; }
+
+  label.field { display: block; font-size: 15px; font-weight: 700; color: var(--muted); min-width: 0; overflow: hidden; }
+  label.field > span { display: block; margin-bottom: 6px; line-height: 1.4; }
+
+  input[type="text"], input[type="number"], input[type="date"], input[type="time"], input[type="month"], select, textarea, input {
+    width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box;
+    -webkit-appearance: none; appearance: none; display: block;
+    font-family: inherit; font-size: 17px; line-height: 1.35; color: var(--text);
+    min-height: 50px; padding: 10px 12px; margin: 0;
+    border: 1px solid var(--line); border-radius: 8px; background-color: #FFFDF6;
+  }
+  input[type="date"], input[type="time"] { text-align: left; }
+  input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; }
+  input::placeholder { color: #A79AA5; }
+  select {
+    background-color: #fff; padding-right: 42px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%232B1F2C' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 13px center;
+  }
+  input:focus, select:focus { outline: 2px solid var(--brand-soft); outline-offset: 1px; border-color: var(--brand-soft); }
+  input.file-hidden { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; border: 0; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); }
+
+  /* One button style for <button> and file-picker <label> */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; flex-direction: column; gap: 2px;
+    width: 100%; min-height: 50px; padding: 10px 14px; margin: 0; box-sizing: border-box;
+    font-family: inherit; font-size: 16px; font-weight: 800; line-height: 1.35; text-align: center;
+    border-radius: 8px; border: 1.5px solid var(--line); background: #fff; color: var(--text);
+    cursor: pointer; text-decoration: none; -webkit-appearance: none; appearance: none;
+  }
+  .btn .btn-main { display: block; }
+  .btn .btn-sub { display: block; font-size: 14px; font-weight: 600; color: var(--muted); line-height: 1.35; }
+  .btn-primary { border-color: var(--brand); background: var(--brand); color: #fff; }
+  .btn-primary .btn-sub { color: #EBD8E6; }
+  .btn-accent { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .btn-accent .btn-sub { color: #FFF6E2; }
+  .btn-sec { border-color: var(--brand); color: var(--brand); }
+  .btn-sec .btn-sub { color: var(--brand-soft); }
+  .btn-ghost { border-color: var(--line); color: var(--text); }
+  .btn-danger { border-color: var(--danger); color: var(--danger); }
+  .btn-danger .btn-sub { color: var(--danger); opacity: .85; }
+  .btn.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .btn.armed .btn-sub { color: #FFE3DF; opacity: 1; }
+  .btn-sm { width: auto; min-height: 44px; padding: 8px 16px; font-size: 15px; flex-direction: row; }
+  .btn-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 10px; }
+
+  .result-hero { background: var(--brand); color: #fff; border-radius: 10px; padding: 16px; margin-top: 12px; }
+  .result-hero .lbl { font-size: 14px; color: #EBD8E6; }
+  .result-hero .big { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; margin: 2px 0; overflow-wrap: anywhere; }
+  .result-hero .sub { font-size: 14px; color: #F3E4EF; }
+  .pill { display: inline-block; font-size: 13px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); }
+  .pill.warn { background: var(--warn-bg); color: var(--warn); }
+  .pill.danger { background: var(--danger-bg); color: var(--danger); }
+  .pill.brand { background: var(--accent-bg); color: var(--warn); }
+  .rows { margin-top: 10px; }
+  .row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--line); font-size: 15px; }
+  .row:last-child { border-bottom: 0; }
+  .row .k { color: var(--muted); }
+  .row .v { font-weight: 800; text-align: right; }
+  .row.total .v { color: var(--brand); font-size: 17px; }
+
+  .list-item { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 10px; min-width: 0; overflow: hidden; }
+  .list-item .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .list-item .name { font-weight: 800; font-size: 17px; color: var(--brand); }
+  .list-item .meta { font-size: 15px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+  .list-item .nums { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 15px; }
+  .list-item .nums b { font-size: 16px; }
+  .list-item .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+
+  .note { font-size: 15px; color: var(--muted); background: var(--bg); border-radius: 8px; padding: 12px 14px; margin-top: 12px; line-height: 1.6; }
+  .warnbox { background: var(--warn-bg); border-left: 5px solid var(--accent); border-radius: 8px; padding: 12px 14px; font-size: 15px; color: var(--warn); margin-top: 12px; line-height: 1.55; }
+  .table-wrap { overflow-x: auto; }
+  table.ref { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 15px; }
+  table.ref th { background: var(--brand); color: #fff; padding: 9px 8px; text-align: left; font-weight: 700; font-size: 14px; }
+  table.ref td { padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--brand-dark); color: #fff;
+    padding: 13px 18px; border-radius: 10px; font-size: 15px; line-height: 1.45; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 99; max-width: calc(100vw - 32px); width: max-content; text-align: center; }
+  .toast.show { opacity: 1; }
+  footer { max-width: 1040px; margin: 0 auto; padding: 6px 14px calc(28px + env(safe-area-inset-bottom)); font-size: 14px; color: var(--muted); line-height: 1.5; }
+
+  @media (max-width: 640px) {
+    .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid2 { grid-template-columns: minmax(0, 1fr); }
+    .wrap { padding: 10px; }
+    .result-hero .big { font-size: 28px; }
+  }
+  @media (min-width: 720px) {
+    .btn-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="inner">
+    <div>
+      <h1>Etsy &amp; Shopify Profit Calculator</h1>
+      <div class="sub">Phone &amp; desktop companion · works offline · saved only on your device</div>
+    </div>
+    <div class="badge-rate">No login · No internet needed</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- Sample data banner -->
+  <div class="sample-banner" id="sampleBanner" hidden>
+    <b class="sb-title">Sample Data Mode</b>
+    <p id="sampleBannerNote">The orders below are example data — not your own sales.</p>
+    <div class="btn-row" style="margin-top:0">
+      <button type="button" class="btn btn-accent" data-twostep="clearSample"
+        data-label="Clear &amp; Start My Own" data-armed-label="Tap again to confirm — clear sample data"
+        onclick="twoStep('clearSample', doClearSample)">
+        <span class="btn-main">Clear &amp; Start My Own</span>
+        <span class="btn-sub">Removes the example orders and opens a blank calculator</span>
+      </button>
+      <button type="button" class="btn btn-ghost" data-cancel-for="clearSample" hidden onclick="cancelArmed()">Cancel</button>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="lbl">Sales (ex-tax)</div><div class="val" id="kpiSales">$0.00</div></div>
+    <div class="kpi honey"><div class="lbl">Fees</div><div class="val" id="kpiFees">$0.00</div></div>
+    <div class="kpi"><div class="lbl">Net Profit</div><div class="val" id="kpiProfit">$0.00</div></div>
+    <div class="kpi"><div class="lbl">Orders Saved</div><div class="val" id="kpiCount">0</div></div>
+  </div>
+
+  <div class="tabs">
+    <button type="button" class="tab-btn active" data-tab="check" onclick="showTab('check')">Price Check</button>
+    <button type="button" class="tab-btn" data-tab="orders" onclick="showTab('orders')">Order Log</button>
+    <button type="button" class="tab-btn" data-tab="guide" onclick="showTab('guide')">Fee Guide</button>
+    <button type="button" class="tab-btn" data-tab="settings" onclick="showTab('settings')">Settings &amp; Reset</button>
+  </div>
+
+  <!-- ① Price Check -->
+  <section class="panel active" id="panel-check">
+    <div class="card">
+      <h2>Check Profit Before or After a Sale</h2>
+      <div class="grid2">
+        <label class="field"><span>Channel</span>
+          <select id="fChannel" onchange="previewSale()">
+            <option value="Etsy">Etsy (listing + 6.5% + 3% + $0.25)</option>
+            <option value="Shopify">Shopify (card rate + fixed fee)</option>
+          </select>
+        </label>
+        <label class="field"><span>Quantity</span>
+          <input type="number" inputmode="numeric" min="1" step="1" id="fQty" value="1" oninput="previewSale()" /></label>
+        <label class="field"><span>Listing price $ (each)</span>
+          <input type="number" inputmode="decimal" min="0" step="0.01" id="fPrice" value="24" oninput="previewSale()" /></label>
+        <label class="field"><span>Shipping charged $</span>
+          <input type="number" inputmode="decimal" min="0" step="0.01" id="fShip" value="5.95" oninput="previewSale()" /></label>
+        <label class="field"><span>Discount $</span>
+          <input type="number" inputmode="decimal" min="0" step="0.01" id="fDisc" value="0" oninput="previewSale()" /></label>
+        <label class="field"><span>Sales tax % (buyer pays)</span>
+          <input type="number" inputmode="decimal" min="0" max="100" step="0.1" id="fTax" value="7" oninput="previewSale()" /></label>
+        <label class="field"><span>Unit product cost $</span>
+          <input type="number" inputmode="decimal" min="0" step="0.01" id="fCost" value="11.55" oninput="previewSale()" /></label>
+        <label class="field"><span>Shipping label cost $ (you pay)</span>
+          <input type="number" inputmode="decimal" min="0" step="0.01" id="fLabel" value="4.6" oninput="previewSale()" /></label>
+        <label class="field"><span>Offsite Ad sale? (Etsy only)</span>
+          <select id="fOff" onchange="previewSale()">
+            <option value="No">No</option>
+            <option value="Yes">Yes — add Offsite Ads fee</option>
+          </select>
+        </label>
+        <label class="field"><span>Target profit margin %</span>
+          <input type="number" inputmode="decimal" min="0" max="90" step="1" id="fTarget" value="35" oninput="previewSale()" /></label>
+      </div>
+
+      <div class="result-hero" id="saleHero">
+        <div class="lbl">Profit per Sale</div>
+        <div class="big" id="heroProfit">$0.00</div>
+        <div class="sub" id="heroSub">Enter a price to see your margin</div>
+      </div>
+      <div class="rows" id="saleRows"></div>
+
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" onclick="saveOrder()">
+          <span class="btn-main">+ Save Order to Log</span>
+          <span class="btn-sub">Adds this sale to your saved order log</span>
+        </button>
+        <button type="button" class="btn btn-sec" onclick="exportCSV()">
+          <span class="btn-main">Export CSV</span>
+          <span class="btn-sub">Spreadsheet file (.csv) of your saved orders</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ② Order Log -->
+  <section class="panel" id="panel-orders">
+    <div class="card">
+      <h2>Saved Orders</h2>
+      <p class="hint" style="margin-top:0">Each saved order keeps the fees and profit worked out when you saved it. Fees are estimates from your settings on the Settings &amp; Reset tab.</p>
+      <div id="ordersList"></div>
+    </div>
+  </section>
+
+  <!-- ③ Fee Guide -->
+  <section class="panel" id="panel-guide">
+    <div class="card">
+      <h2>Etsy &amp; Shopify Fee Guide (US, checked 2027-01-02)</h2>
+      <p class="hint" style="margin-top:0">For reference only. Fee pages change — if a number here no longer matches the official page, update it on the Settings &amp; Reset tab.</p>
+      <div class="table-wrap" style="margin-top:10px">
+        <table class="ref">
+          <thead><tr><th>Etsy fee (US)</th><th>Rate</th><th>Charged on</th></tr></thead>
+          <tbody>
+            <tr><td>Listing fee</td><td>$0.20 per unit</td><td>Each listing, renewal, and extra unit sold</td></tr>
+            <tr><td>Transaction fee</td><td>6.5%</td><td>Item price + shipping (US sales tax excluded)</td></tr>
+            <tr><td>Payment processing</td><td>3% + $0.25</td><td>Whole order, including shipping and sales tax</td></tr>
+            <tr><td>Offsite Ads</td><td>15% (12% for $10,000+ shops)</td><td>Item + shipping, max $100 per order</td></tr>
+            <tr><td>Currency conversion</td><td>2.5%</td><td>Only when listing and payment currencies differ</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-wrap" style="margin-top:14px">
+        <table class="ref">
+          <thead><tr><th>Shopify plan (US)</th><th>Monthly</th><th>Yearly (per mo)</th><th>Online card rate</th><th>Third-party fee</th></tr></thead>
+          <tbody>
+            <tr><td>Basic</td><td>$39</td><td>$29</td><td>2.9% + 30¢</td><td>2%</td></tr>
+            <tr><td>Grow</td><td>$105</td><td>$79</td><td>2.7% + 30¢</td><td>1%</td></tr>
+            <tr><td>Advanced</td><td>$399</td><td>$299</td><td>2.5% + 30¢</td><td>0.6%</td></tr>
+            <tr><td>Plus</td><td>from $2,300</td><td>—</td><td>2.25% + 30¢</td><td>0.2%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">
+        <b>How the math works.</b><br />
+        Etsy fees = listing ($0.20 × quantity) + 6.5% × (items after discount + shipping) + 3% × (whole order incl. tax) + $0.25 (+ Offsite Ads if the sale came from an ad, capped at $100).<br />
+        Shopify fees = your plan's card rate × (items after discount + shipping + tax) + $0.30 per order.<br />
+        Sales tax is collected from the buyer and passed through — it is not your revenue.
+      </div>
+      <div class="warnbox">Rate sources: Etsy Fees &amp; Payments Policy (last updated Oct 5, 2026), Etsy Help (payment processing fees, Offsite Ads, fee basics), Shopify pricing page. Checked on 2027-01-02. SmartSheet616 is independent and not affiliated with Etsy, Inc. or Shopify Inc.</div>
+    </div>
+  </section>
+
+  <!-- ④ Settings & Reset -->
+  <section class="panel" id="panel-settings">
+    <div class="card">
+      <h2>3-Step New Year / Rate Update</h2>
+      <div class="grid2">
+        <label class="field"><span>Etsy listing fee $</span>
+          <input type="number" inputmode="decimal" step="0.01" id="sList" value="0.20" onblur="softCommitSettings()" onchange="softCommitSettings()" /></label>
+        <label class="field"><span>Etsy transaction fee %</span>
+          <input type="number" inputmode="decimal" step="0.1" id="sTx" value="6.5" onblur="softCommitSettings()" onchange="softCommitSettings()" /></label>
+        <label class="field"><span>Etsy payment processing %</span>
+          <input type="number" inputmode="decimal" step="0.1" id="sProc" value="3" onblur="softCommitSettings()" onchange="softCommitSettings()" /></label>
+        <label class="field"><span>Etsy payment fixed fee $</span>
+          <input type="number" inputmode="decimal" step="0.01" id="sFix" value="0.25" onblur="softCommitSettings()" onchange="softCommitSettings()" /></label>
+        <label class="field"><span>Offsite Ads fee %</span>
+          <input type="number" inputmode="decimal" step="0.1" id="sOffPct" value="15" onblur="softCommitSettings()" onchange="softCommitSettings()" /></label>
+        <label class="field"><span>Offsite Ads cap per order $</span>
+          <input type="number" inputmode="decimal" step="1" id="sOffCap" value="100" onblur="softCommitSettings()" onchange="softCommitSettings()" /></label>
+        <label class="field"><span>Shopify plan</span>
+          <select id="sPlan" onchange="applyPlan(); softCommitSettings()">
+            <option value="Basic">Basic — 2.9% + 30¢, $39/mo</option>
+            <option value="Grow">Grow — 2.7% + 30¢, $105/mo</option>
+            <option value="Advanced">Advanced — 2.5% + 30¢, $399/mo</option>
+            <option value="Plus">Plus — 2.25% + 30¢, from $2,300/mo</option>
+          </select>
+        </label>
+        <label class="field"><span>Shopify card rate %</span>
+          <input type="number" inputmode="decimal" step="0.1" id="sCard" value="2.9" onblur="softCommitSettings()" onchange="softCommitSettings()" /></label>
+        <label class="field"><span>Shopify fixed fee $</span>
+          <input type="number" inputmode="decimal" step="0.01" id="sShopFix" value="0.30" onblur="softCommitSettings()" onchange="softCommitSettings()" /></label>
+        <label class="field"><span>Default target margin %</span>
+          <input type="number" inputmode="decimal" step="1" id="sTarget" value="35" onblur="softCommitSettings()" onchange="softCommitSettings()" /></label>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" onclick="saveSettings()">
+          <span class="btn-main">Save Settings</span>
+          <span class="btn-sub">Applies these fee rates to the Price Check</span>
+        </button>
+        <button type="button" class="btn btn-sec" onclick="downloadBackup()">
+          <span class="btn-main">Download Backup</span>
+          <span class="btn-sub">Saves settings &amp; orders as a backup file (.json)</span>
+        </button>
+        <label class="btn btn-sec" for="restoreFile" role="button" tabindex="0">
+          <span class="btn-main">Restore Backup</span>
+          <span class="btn-sub">Loads a backup file (.json) from this device</span>
+        </label>
+        <input id="restoreFile" type="file" accept=".json,application/json" class="file-hidden" onchange="restoreBackup(event)" />
+      </div>
+      <p class="note">Step 1) Keep this file and note the year. Step 2) Compare the fee rates above with the official Etsy and Shopify fee pages and type any change. Step 3) Tap "Start New Year / New Shop" below — it keeps your fee settings and clears only the saved orders.</p>
+    </div>
+
+    <div class="card">
+      <h2>Sample Data &amp; Clear Orders</h2>
+      <div class="btn-row">
+        <button type="button" class="btn btn-ghost" data-twostep="resetOrders"
+          data-label="Start New Year / New Shop (Clear Orders Only)" data-armed-label="Tap again to confirm — clear all saved orders"
+          onclick="twoStep('resetOrders', doResetOrdersOnly)">
+          <span class="btn-main">Start New Year / New Shop (Clear Orders Only)</span>
+          <span class="btn-sub">Keeps fee rates &amp; target margin — clears saved orders</span>
+        </button>
+        <button type="button" class="btn btn-ghost" data-cancel-for="resetOrders" hidden onclick="cancelArmed()">Cancel</button>
+        <button type="button" class="btn btn-ghost" data-twostep="loadSample"
+          data-label="Load Sample Data (234 example orders)" data-armed-label="Tap again to confirm — replace with sample data"
+          onclick="twoStep('loadSample', doLoadSample)">
+          <span class="btn-main">Load Sample Data (234 example orders)</span>
+          <span class="btn-sub">Puts the 2026 example shop back to try the calculator</span>
+        </button>
+        <button type="button" class="btn btn-ghost" data-cancel-for="loadSample" hidden onclick="cancelArmed()">Cancel</button>
+      </div>
+      <p class="note">"Start New Year / New Shop" keeps your fee rates above — it clears only your saved orders list after a second tap. "Load Sample Data" replaces your list with the 234 example orders (Willow &amp; Pine Candle Co., 2026).</p>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<footer>SmartSheet616 · Etsy &amp; Shopify Profit Calculator · Planning helper only — not tax advice. Data stays in this browser on this device. Not affiliated with Etsy, Inc. or Shopify Inc.</footer>
+
+<script>
+const STORE_KEY = 'ss616_etsy_shop_v2';
+const SAMPLE = {"settings":{"etsyList":0.2,"etsyTx":6.5,"etsyProc":3.0,"etsyFix":0.25,"offPct":15,"offCap":100,"shopPlan":"Basic","shopCard":2.9,"shopFix":0.3,"target":35},"orders":[{"savedAt":"2026-01-01","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":11.55,"label":4.6,"sales":29.95,"fees":3.36,"costs":16.15,"profit":10.44,"margin":0.348581},{"savedAt":"2026-01-05","ch":"Shopify","qty":2,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":7.0,"sales":64.0,"fees":2.16,"costs":35.84,"profit":26.0,"margin":0.40625},{"savedAt":"2026-01-06","ch":"Etsy","qty":3,"price":12.0,"ship":4.95,"disc":3.5,"taxPct":7.0,"offsite":"Yes","unitCost":6.17,"label":7.4,"sales":37.45,"fees":10.1,"costs":25.91,"profit":1.44,"margin":0.038451},{"savedAt":"2026-01-07","ch":"Etsy","qty":2,"price":24.0,"ship":5.95,"disc":5.0,"taxPct":0.0,"offsite":"Yes","unitCost":11.55,"label":6.4,"sales":48.95,"fees":12.64,"costs":29.5,"profit":6.81,"margin":0.139122},{"savedAt":"2026-01-07","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":2.5,"taxPct":6.99,"offsite":"No","unitCost":11.55,"label":4.6,"sales":27.45,"fees":3.11,"costs":16.15,"profit":8.19,"margin":0.298361},{"savedAt":"2026-01-07","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":3.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":29.0,"fees":1.14,"costs":19.62,"profit":8.24,"margin":0.284138},{"savedAt":"2026-01-10","ch":"Shopify","qty":1,"price":36.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":12.9,"label":5.1,"sales":36.0,"fees":1.34,"costs":18.0,"profit":16.66,"margin":0.462778},{"savedAt":"2026-01-11","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":2.5,"taxPct":6.99,"offsite":"No","unitCost":11.55,"label":4.6,"sales":27.45,"fees":3.11,"costs":16.15,"profit":8.19,"margin":0.298361},{"savedAt":"2026-01-15","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.23,"costs":19.62,"profit":11.15,"margin":0.348438},{"savedAt":"2026-01-17","ch":"Etsy","qty":1,"price":11.5,"ship":4.5,"disc":0.0,"taxPct":7.0,"offsite":"Yes","unitCost":7.5,"label":3.6,"sales":16.0,"fees":4.4,"costs":11.1,"profit":0.5,"margin":0.03125},{"savedAt":"2026-01-17","ch":"Etsy","qty":1,"price":46.0,"ship":7.95,"disc":4.5,"taxPct":7.0,"offsite":"No","unitCost":19.33,"label":6.4,"sales":49.45,"fees":5.25,"costs":25.73,"profit":18.47,"margin":0.373509},{"savedAt":"2026-01-17","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.23,"costs":19.62,"profit":11.15,"margin":0.348438},{"savedAt":"2026-01-18","ch":"Etsy","qty":1,"price":11.5,"ship":4.5,"disc":1.0,"taxPct":7.0,"offsite":"No","unitCost":7.5,"label":3.6,"sales":15.0,"fees":1.91,"costs":11.1,"profit":1.99,"margin":0.132667},{"savedAt":"2026-01-23","ch":"Shopify","qty":2,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":14.42,"label":7.0,"sales":64.0,"fees":2.29,"costs":35.84,"profit":25.87,"margin":0.404219},{"savedAt":"2026-01-27","ch":"Etsy","qty":1,"price":11.5,"ship":0.0,"disc":1.0,"taxPct":7.05,"offsite":"No","unitCost":7.5,"label":3.6,"sales":10.5,"fees":1.47,"costs":11.1,"profit":-2.07,"margin":-0.197143},{"savedAt":"2026-01-27","ch":"Shopify","qty":1,"price":36.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":12.9,"label":5.1,"sales":36.0,"fees":1.34,"costs":18.0,"profit":16.66,"margin":0.462778},{"savedAt":"2026-02-02","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.23,"costs":19.62,"profit":11.15,"margin":0.348438},{"savedAt":"2026-02-03","ch":"Etsy","qty":2,"price":24.0,"ship":5.95,"disc":5.0,"taxPct":0.0,"offsite":"No","unitCost":11.55,"label":6.4,"sales":48.95,"fees":5.3,"costs":29.5,"profit":14.15,"margin":0.28907},{"savedAt":"2026-02-05","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":11.55,"label":4.6,"sales":29.95,"fees":3.3,"costs":16.15,"profit":10.5,"margin":0.350584},{"savedAt":"2026-02-05","ch":"Shopify","qty":2,"price":58.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":24.33,"label":10.7,"sales":116.0,"fees":3.66,"costs":59.36,"profit":52.98,"margin":0.456724},{"savedAt":"2026-02-06","ch":"Etsy","qty":3,"price":12.0,"ship":4.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":6.17,"label":7.4,"sales":40.95,"fees":4.82,"costs":25.91,"profit":10.22,"margin":0.249573},{"savedAt":"2026-02-07","ch":"Etsy","qty":1,"price":11.5,"ship":4.5,"disc":0.0,"taxPct":7.0,"offsite":"Yes","unitCost":7.5,"label":3.6,"sales":16.0,"fees":4.4,"costs":11.1,"profit":0.5,"margin":0.03125},{"savedAt":"2026-02-07","ch":"Etsy","qty":1,"price":11.5,"ship":4.5,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":7.5,"label":3.6,"sales":16.0,"fees":2.0,"costs":11.1,"profit":2.9,"margin":0.18125},{"savedAt":"2026-02-14","ch":"Shopify","qty":1,"price":58.0,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":24.33,"label":8.9,"sales":58.0,"fees":2.1,"costs":33.23,"profit":22.67,"margin":0.390862},{"savedAt":"2026-02-14","ch":"Shopify","qty":3,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":8.8,"sales":96.0,"fees":3.08,"costs":52.06,"profit":40.86,"margin":0.425625},{"savedAt":"2026-02-15","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.23,"costs":19.62,"profit":11.15,"margin":0.348438},{"savedAt":"2026-02-17","ch":"Etsy","qty":1,"price":12.0,"ship":4.95,"disc":0.0,"taxPct":7.02,"offsite":"No","unitCost":6.17,"label":3.8,"sales":16.95,"fees":2.09,"costs":9.97,"profit":4.89,"margin":0.288496},{"savedAt":"2026-02-21","ch":"Etsy","qty":1,"price":14.5,"ship":4.5,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":6.63,"label":3.9,"sales":19.0,"fees":2.3,"costs":10.53,"profit":6.17,"margin":0.324737},{"savedAt":"2026-02-23","ch":"Etsy","qty":2,"price":46.0,"ship":7.95,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":19.33,"label":8.2,"sales":99.95,"fees":10.36,"costs":46.86,"profit":42.73,"margin":0.427514},{"savedAt":"2026-02-24","ch":"Etsy","qty":1,"price":11.5,"ship":4.5,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":7.5,"label":3.6,"sales":16.0,"fees":2.0,"costs":11.1,"profit":2.9,"margin":0.18125},{"savedAt":"2026-02-26","ch":"Etsy","qty":1,"price":46.0,"ship":7.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":19.33,"label":6.4,"sales":53.95,"fees":5.69,"costs":25.73,"profit":22.53,"margin":0.417609},{"savedAt":"2026-03-02","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":11.55,"label":4.6,"sales":29.95,"fees":3.36,"costs":16.15,"profit":10.44,"margin":0.348581},{"savedAt":"2026-03-04","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":3.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":29.0,"fees":1.14,"costs":19.62,"profit":8.24,"margin":0.284138},{"savedAt":"2026-03-05","ch":"Shopify","qty":3,"price":36.0,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":12.9,"label":8.7,"sales":108.0,"fees":3.65,"costs":47.4,"profit":56.95,"margin":0.527315},{"savedAt":"2026-03-06","ch":"Etsy","qty":1,"price":12.0,"ship":4.95,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":6.17,"label":3.8,"sales":16.95,"fees":2.06,"costs":9.97,"profit":4.92,"margin":0.290265},{"savedAt":"2026-03-07","ch":"Etsy","qty":3,"price":11.5,"ship":4.5,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":7.5,"label":7.2,"sales":39.0,"fees":4.64,"costs":29.7,"profit":4.66,"margin":0.119487},{"savedAt":"2026-03-14","ch":"Etsy","qty":2,"price":14.5,"ship":4.5,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":6.63,"label":5.7,"sales":33.5,"fees":3.91,"costs":18.96,"profit":10.63,"margin":0.317313},{"savedAt":"2026-03-14","ch":"Etsy","qty":1,"price":46.0,"ship":7.95,"disc":4.5,"taxPct":7.0,"offsite":"No","unitCost":19.33,"label":6.4,"sales":49.45,"fees":5.25,"costs":25.73,"profit":18.47,"margin":0.373509},{"savedAt":"2026-03-14","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":3.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":29.0,"fees":1.14,"costs":19.62,"profit":8.24,"margin":0.284138},{"savedAt":"2026-03-14","ch":"Shopify","qty":2,"price":36.0,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":12.9,"label":6.9,"sales":72.0,"fees":2.53,"costs":32.7,"profit":36.77,"margin":0.510694},{"savedAt":"2026-03-15","ch":"Etsy","qty":2,"price":46.0,"ship":7.95,"disc":0.0,"taxPct":0.0,"offsite":"Yes","unitCost":19.33,"label":8.2,"sales":99.95,"fees":25.14,"costs":46.86,"profit":27.95,"margin":0.27964},{"savedAt":"2026-03-17","ch":"Etsy","qty":1,"price":12.0,"ship":4.95,"disc":0.0,"taxPct":7.02,"offsite":"No","unitCost":6.17,"label":3.8,"sales":16.95,"fees":2.09,"costs":9.97,"profit":4.89,"margin":0.288496},{"savedAt":"2026-03-19","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"Yes","unitCost":11.55,"label":4.6,"sales":29.95,"fees":7.85,"costs":16.15,"profit":5.95,"margin":0.198664},{"savedAt":"2026-03-20","ch":"Shopify","qty":1,"price":58.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":24.33,"label":8.9,"sales":58.0,"fees":1.98,"costs":33.23,"profit":22.79,"margin":0.392931},{"savedAt":"2026-03-21","ch":"Shopify","qty":1,"price":36.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":12.9,"label":5.1,"sales":36.0,"fees":1.34,"costs":18.0,"profit":16.66,"margin":0.462778},{"savedAt":"2026-03-22","ch":"Etsy","qty":2,"price":46.0,"ship":0.0,"disc":9.0,"taxPct":7.0,"offsite":"No","unitCost":19.33,"label":8.2,"sales":83.0,"fees":8.71,"costs":46.86,"profit":27.43,"margin":0.330482},{"savedAt":"2026-03-26","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.23,"costs":19.62,"profit":11.15,"margin":0.348438},{"savedAt":"2026-03-28","ch":"Etsy","qty":1,"price":46.0,"ship":7.95,"disc":4.5,"taxPct":7.0,"offsite":"No","unitCost":19.33,"label":6.4,"sales":49.45,"fees":5.25,"costs":25.73,"profit":18.47,"margin":0.373509},{"savedAt":"2026-03-28","ch":"Etsy","qty":2,"price":12.0,"ship":4.95,"disc":0.0,"taxPct":7.01,"offsite":"Yes","unitCost":6.17,"label":5.6,"sales":28.95,"fees":7.8,"costs":17.94,"profit":3.21,"margin":0.110881},{"savedAt":"2026-04-01","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":2.5,"taxPct":0.0,"offsite":"Yes","unitCost":11.55,"label":4.6,"sales":27.45,"fees":7.17,"costs":16.15,"profit":4.13,"margin":0.150455},{"savedAt":"2026-04-04","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.23,"costs":19.62,"profit":11.15,"margin":0.348438},{"savedAt":"2026-04-06","ch":"Etsy","qty":1,"price":12.0,"ship":4.95,"disc":0.0,"taxPct":7.02,"offsite":"Yes","unitCost":6.17,"label":3.8,"sales":16.95,"fees":4.63,"costs":9.97,"profit":2.35,"margin":0.138643},{"savedAt":"2026-04-06","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.23,"costs":19.62,"profit":11.15,"margin":0.348438},{"savedAt":"2026-04-08","ch":"Etsy","qty":1,"price":11.5,"ship":4.5,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":7.5,"label":3.6,"sales":16.0,"fees":2.0,"costs":11.1,"profit":2.9,"margin":0.18125},{"savedAt":"2026-04-13","ch":"Etsy","qty":1,"price":12.0,"ship":4.95,"disc":0.0,"taxPct":7.02,"offsite":"No","unitCost":6.17,"label":3.8,"sales":16.95,"fees":2.09,"costs":9.97,"profit":4.89,"margin":0.288496},{"savedAt":"2026-04-14","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":11.55,"label":4.6,"sales":29.95,"fees":3.36,"costs":16.15,"profit":10.44,"margin":0.348581},{"savedAt":"2026-04-15","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.23,"costs":19.62,"profit":11.15,"margin":0.348438},{"savedAt":"2026-04-16","ch":"Etsy","qty":1,"price":14.5,"ship":4.5,"disc":1.5,"taxPct":7.03,"offsite":"No","unitCost":6.63,"label":3.9,"sales":17.5,"fees":2.15,"costs":10.53,"profit":4.82,"margin":0.275429},{"savedAt":"2026-04-18","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.23,"costs":19.62,"profit":11.15,"margin":0.348438},{"savedAt":"2026-04-19","ch":"Etsy","qty":2,"price":46.0,"ship":7.95,"disc":9.0,"taxPct":0.0,"offsite":"No","unitCost":19.33,"label":8.2,"sales":90.95,"fees":9.29,"costs":46.86,"profit":34.8,"margin":0.382628},{"savedAt":"2026-04-22","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":11.55,"label":4.6,"sales":29.95,"fees":3.36,"costs":16.15,"profit":10.44,"margin":0.348581},{"savedAt":"2026-04-22","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":11.55,"label":4.6,"sales":29.95,"fees":3.3,"costs":16.15,"profit":10.5,"margin":0.350584},{"savedAt":"2026-04-25","ch":"Etsy","qty":1,"price":11.5,"ship":4.5,"disc":0.0,"taxPct":0.0,"offsite":"Yes","unitCost":7.5,"label":3.6,"sales":16.0,"fees":4.37,"costs":11.1,"profit":0.53,"margin":0.033125},{"savedAt":"2026-04-26","ch":"Shopify","qty":1,"price":36.0,"ship":0.0,"disc":3.5,"taxPct":7.02,"offsite":"No","unitCost":12.9,"label":5.1,"sales":32.5,"fees":1.31,"costs":18.0,"profit":13.19,"margin":0.405846},{"savedAt":"2026-04-27","ch":"Etsy","qty":2,"price":24.0,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":11.55,"label":6.4,"sales":48.0,"fees":5.31,"costs":29.5,"profit":13.19,"margin":0.274792},{"savedAt":"2026-04-28","ch":"Etsy","qty":3,"price":12.0,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":6.17,"label":7.4,"sales":36.0,"fees":4.35,"costs":25.91,"profit":5.74,"margin":0.159444},{"savedAt":"2026-05-01","ch":"Etsy","qty":1,"price":46.0,"ship":7.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":19.33,"label":6.4,"sales":53.95,"fees":5.69,"costs":25.73,"profit":22.53,"margin":0.417609},{"savedAt":"2026-05-01","ch":"Etsy","qty":2,"price":14.5,"ship":4.5,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":6.63,"label":5.7,"sales":33.5,"fees":3.91,"costs":18.96,"profit":10.63,"margin":0.317313},{"savedAt":"2026-05-01","ch":"Shopify","qty":1,"price":36.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":12.9,"label":5.1,"sales":36.0,"fees":1.34,"costs":18.0,"profit":16.66,"margin":0.462778},{"savedAt":"2026-05-03","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":11.55,"label":4.6,"sales":29.95,"fees":3.36,"costs":16.15,"profit":10.44,"margin":0.348581},{"savedAt":"2026-05-03","ch":"Etsy","qty":1,"price":11.5,"ship":4.5,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":7.5,"label":3.6,"sales":16.0,"fees":2.0,"costs":11.1,"profit":2.9,"margin":0.18125},{"savedAt":"2026-05-07","ch":"Shopify","qty":3,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":8.8,"sales":96.0,"fees":3.08,"costs":52.06,"profit":40.86,"margin":0.425625},{"savedAt":"2026-05-09","ch":"Etsy","qty":1,"price":11.5,"ship":4.5,"disc":1.0,"taxPct":7.0,"offsite":"No","unitCost":7.5,"label":3.6,"sales":15.0,"fees":1.91,"costs":11.1,"profit":1.99,"margin":0.132667},{"savedAt":"2026-05-12","ch":"Etsy","qty":2,"price":46.0,"ship":7.95,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":19.33,"label":8.2,"sales":99.95,"fees":10.36,"costs":46.86,"profit":42.73,"margin":0.427514},{"savedAt":"2026-05-12","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"Yes","unitCost":11.55,"label":4.6,"sales":29.95,"fees":7.85,"costs":16.15,"profit":5.95,"margin":0.198664},{"savedAt":"2026-05-12","ch":"Shopify","qty":1,"price":58.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":24.33,"label":8.9,"sales":58.0,"fees":1.98,"costs":33.23,"profit":22.79,"margin":0.392931},{"savedAt":"2026-05-12","ch":"Shopify","qty":1,"price":36.0,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":12.9,"label":5.1,"sales":36.0,"fees":1.42,"costs":18.0,"profit":16.58,"margin":0.460556},{"savedAt":"2026-05-14","ch":"Etsy","qty":2,"price":24.0,"ship":5.95,"disc":5.0,"taxPct":7.01,"offsite":"No","unitCost":11.55,"label":6.4,"sales":48.95,"fees":5.4,"costs":29.5,"profit":14.05,"margin":0.287028},{"savedAt":"2026-05-14","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":3.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":29.0,"fees":1.14,"costs":19.62,"profit":8.24,"margin":0.284138},{"savedAt":"2026-05-14","ch":"Shopify","qty":1,"price":36.0,"ship":0.0,"disc":3.5,"taxPct":7.02,"offsite":"No","unitCost":12.9,"label":5.1,"sales":32.5,"fees":1.31,"costs":18.0,"profit":13.19,"margin":0.405846},{"savedAt":"2026-05-16","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":3.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":29.0,"fees":1.14,"costs":19.62,"profit":8.24,"margin":0.284138},{"savedAt":"2026-05-17","ch":"Shopify","qty":2,"price":36.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":12.9,"label":6.9,"sales":72.0,"fees":2.39,"costs":32.7,"profit":36.91,"margin":0.512639},{"savedAt":"2026-05-19","ch":"Shopify","qty":1,"price":36.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":12.9,"label":5.1,"sales":36.0,"fees":1.34,"costs":18.0,"profit":16.66,"margin":0.462778},{"savedAt":"2026-05-21","ch":"Etsy","qty":2,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":11.55,"label":6.4,"sales":53.95,"fees":5.89,"costs":29.5,"profit":18.56,"margin":0.344022},{"savedAt":"2026-05-27","ch":"Etsy","qty":1,"price":14.5,"ship":4.5,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":6.63,"label":3.9,"sales":19.0,"fees":2.3,"costs":10.53,"profit":6.17,"margin":0.324737},{"savedAt":"2026-06-01","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":11.55,"label":4.6,"sales":29.95,"fees":3.36,"costs":16.15,"profit":10.44,"margin":0.348581},{"savedAt":"2026-06-08","ch":"Etsy","qty":2,"price":11.5,"ship":4.5,"disc":0.0,"taxPct":7.02,"offsite":"No","unitCost":7.5,"label":5.4,"sales":27.5,"fees":3.32,"costs":20.4,"profit":3.78,"margin":0.137455},{"savedAt":"2026-06-09","ch":"Etsy","qty":1,"price":46.0,"ship":7.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":19.33,"label":6.4,"sales":53.95,"fees":5.69,"costs":25.73,"profit":22.53,"margin":0.417609},{"savedAt":"2026-06-09","ch":"Shopify","qty":2,"price":36.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":12.9,"label":6.9,"sales":72.0,"fees":2.39,"costs":32.7,"profit":36.91,"margin":0.512639},{"savedAt":"2026-06-11","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.23,"costs":19.62,"profit":11.15,"margin":0.348438},{"savedAt":"2026-06-12","ch":"Etsy","qty":1,"price":12.0,"ship":4.95,"disc":1.0,"taxPct":7.02,"offsite":"No","unitCost":6.17,"label":3.8,"sales":15.95,"fees":2.0,"costs":9.97,"profit":3.98,"margin":0.24953},{"savedAt":"2026-06-12","ch":"Shopify","qty":2,"price":32.0,"ship":0.0,"disc":6.5,"taxPct":7.01,"offsite":"No","unitCost":14.42,"label":7.0,"sales":57.5,"fees":2.08,"costs":35.84,"profit":19.58,"margin":0.340522},{"savedAt":"2026-06-13","ch":"Etsy","qty":1,"price":12.0,"ship":4.95,"disc":1.0,"taxPct":7.02,"offsite":"Yes","unitCost":6.17,"label":3.8,"sales":15.95,"fees":4.39,"costs":9.97,"profit":1.59,"margin":0.099687},{"savedAt":"2026-06-13","ch":"Etsy","qty":2,"price":14.5,"ship":4.5,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":6.63,"label":5.7,"sales":33.5,"fees":3.91,"costs":18.96,"profit":10.63,"margin":0.317313},{"savedAt":"2026-06-14","ch":"Etsy","qty":3,"price":12.0,"ship":4.95,"disc":0.0,"taxPct":7.01,"offsite":"Yes","unitCost":6.17,"label":7.4,"sales":40.95,"fees":10.96,"costs":25.91,"profit":4.08,"margin":0.099634},{"savedAt":"2026-06-14","ch":"Etsy","qty":2,"price":14.5,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":6.63,"label":5.7,"sales":29.0,"fees":3.47,"costs":18.96,"profit":6.57,"margin":0.226552},{"savedAt":"2026-06-15","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":3.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":29.0,"fees":1.14,"costs":19.62,"profit":8.24,"margin":0.284138},{"savedAt":"2026-06-20","ch":"Etsy","qty":2,"price":12.0,"ship":4.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":6.17,"label":5.6,"sales":28.95,"fees":3.46,"costs":17.94,"profit":7.55,"margin":0.260794},{"savedAt":"2026-06-22","ch":"Etsy","qty":3,"price":14.5,"ship":4.5,"disc":0.0,"taxPct":0.0,"offsite":"Yes","unitCost":6.63,"label":7.5,"sales":48.0,"fees":12.61,"costs":27.39,"profit":8.0,"margin":0.166667},{"savedAt":"2026-06-23","ch":"Etsy","qty":1,"price":46.0,"ship":7.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":19.33,"label":6.4,"sales":53.95,"fees":5.69,"costs":25.73,"profit":22.53,"margin":0.417609},{"savedAt":"2026-06-25","ch":"Shopify","qty":2,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":7.0,"sales":64.0,"fees":2.16,"costs":35.84,"profit":26.0,"margin":0.40625},{"savedAt":"2026-06-25","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":3.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":29.0,"fees":1.14,"costs":19.62,"profit":8.24,"margin":0.284138},{"savedAt":"2026-06-28","ch":"Shopify","qty":1,"price":36.0,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":12.9,"label":5.1,"sales":36.0,"fees":1.42,"costs":18.0,"profit":16.58,"margin":0.460556},{"savedAt":"2026-07-03","ch":"Etsy","qty":3,"price":11.5,"ship":4.5,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":7.5,"label":7.2,"sales":39.0,"fees":4.64,"costs":29.7,"profit":4.66,"margin":0.119487},{"savedAt":"2026-07-04","ch":"Etsy","qty":3,"price":12.0,"ship":4.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":6.17,"label":7.4,"sales":40.95,"fees":4.82,"costs":25.91,"profit":10.22,"margin":0.249573},{"savedAt":"2026-07-05","ch":"Etsy","qty":1,"price":11.5,"ship":4.5,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":7.5,"label":3.6,"sales":16.0,"fees":2.0,"costs":11.1,"profit":2.9,"margin":0.18125},{"savedAt":"2026-07-05","ch":"Etsy","qty":1,"price":46.0,"ship":7.95,"disc":4.5,"taxPct":7.0,"offsite":"No","unitCost":19.33,"label":6.4,"sales":49.45,"fees":5.25,"costs":25.73,"profit":18.47,"margin":0.373509},{"savedAt":"2026-07-06","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":11.55,"label":4.6,"sales":29.95,"fees":3.36,"costs":16.15,"profit":10.44,"margin":0.348581},{"savedAt":"2026-07-10","ch":"Shopify","qty":1,"price":36.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":12.9,"label":5.1,"sales":36.0,"fees":1.34,"costs":18.0,"profit":16.66,"margin":0.462778},{"savedAt":"2026-07-12","ch":"Etsy","qty":1,"price":11.5,"ship":4.5,"disc":1.0,"taxPct":7.0,"offsite":"No","unitCost":7.5,"label":3.6,"sales":15.0,"fees":1.91,"costs":11.1,"profit":1.99,"margin":0.132667},{"savedAt":"2026-07-13","ch":"Etsy","qty":2,"price":46.0,"ship":7.95,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":19.33,"label":8.2,"sales":99.95,"fees":10.36,"costs":46.86,"profit":42.73,"margin":0.427514},{"savedAt":"2026-07-17","ch":"Shopify","qty":2,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":14.42,"label":7.0,"sales":64.0,"fees":2.29,"costs":35.84,"profit":25.87,"margin":0.404219},{"savedAt":"2026-07-18","ch":"Etsy","qty":1,"price":14.5,"ship":4.5,"disc":1.5,"taxPct":7.03,"offsite":"No","unitCost":6.63,"label":3.9,"sales":17.5,"fees":2.15,"costs":10.53,"profit":4.82,"margin":0.275429},{"savedAt":"2026-07-18","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.23,"costs":19.62,"profit":11.15,"margin":0.348438},{"savedAt":"2026-07-19","ch":"Etsy","qty":1,"price":12.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":6.17,"label":3.8,"sales":12.0,"fees":1.59,"costs":9.97,"profit":0.44,"margin":0.036667},{"savedAt":"2026-07-20","ch":"Etsy","qty":1,"price":14.5,"ship":4.5,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":6.63,"label":3.9,"sales":19.0,"fees":2.26,"costs":10.53,"profit":6.21,"margin":0.326842},{"savedAt":"2026-07-22","ch":"Etsy","qty":1,"price":11.5,"ship":4.5,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":7.5,"label":3.6,"sales":16.0,"fees":2.0,"costs":11.1,"profit":2.9,"margin":0.18125},{"savedAt":"2026-07-22","ch":"Shopify","qty":2,"price":32.0,"ship":0.0,"disc":6.5,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":7.0,"sales":57.5,"fees":1.97,"costs":35.84,"profit":19.69,"margin":0.342435},{"savedAt":"2026-07-24","ch":"Etsy","qty":2,"price":11.5,"ship":4.5,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":7.5,"label":5.4,"sales":27.5,"fees":3.27,"costs":20.4,"profit":3.83,"margin":0.139273},{"savedAt":"2026-07-26","ch":"Etsy","qty":1,"price":11.5,"ship":0.0,"disc":1.0,"taxPct":0.0,"offsite":"Yes","unitCost":7.5,"label":3.6,"sales":10.5,"fees":3.02,"costs":11.1,"profit":-3.62,"margin":-0.344762},{"savedAt":"2026-08-02","ch":"Etsy","qty":1,"price":11.5,"ship":4.5,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":7.5,"label":3.6,"sales":16.0,"fees":2.0,"costs":11.1,"profit":2.9,"margin":0.18125},{"savedAt":"2026-08-03","ch":"Shopify","qty":1,"price":58.0,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":24.33,"label":8.9,"sales":58.0,"fees":2.1,"costs":33.23,"profit":22.67,"margin":0.390862},{"savedAt":"2026-08-07","ch":"Etsy","qty":1,"price":14.5,"ship":4.5,"disc":1.5,"taxPct":7.03,"offsite":"Yes","unitCost":6.63,"label":3.9,"sales":17.5,"fees":4.78,"costs":10.53,"profit":2.19,"margin":0.125143},{"savedAt":"2026-08-09","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"Yes","unitCost":11.55,"label":4.6,"sales":29.95,"fees":7.85,"costs":16.15,"profit":5.95,"margin":0.198664},{"savedAt":"2026-08-09","ch":"Etsy","qty":1,"price":12.0,"ship":4.95,"disc":1.0,"taxPct":7.02,"offsite":"Yes","unitCost":6.17,"label":3.8,"sales":15.95,"fees":4.39,"costs":9.97,"profit":1.59,"margin":0.099687},{"savedAt":"2026-08-09","ch":"Etsy","qty":1,"price":14.5,"ship":4.5,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":6.63,"label":3.9,"sales":19.0,"fees":2.3,"costs":10.53,"profit":6.17,"margin":0.324737},{"savedAt":"2026-08-10","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":11.55,"label":4.6,"sales":29.95,"fees":3.36,"costs":16.15,"profit":10.44,"margin":0.348581},{"savedAt":"2026-08-10","ch":"Shopify","qty":1,"price":58.0,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":24.33,"label":8.9,"sales":58.0,"fees":2.1,"costs":33.23,"profit":22.67,"margin":0.390862},{"savedAt":"2026-08-14","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.29,"costs":19.62,"profit":11.09,"margin":0.346562},{"savedAt":"2026-08-15","ch":"Etsy","qty":1,"price":12.0,"ship":4.95,"disc":1.0,"taxPct":0.0,"offsite":"No","unitCost":6.17,"label":3.8,"sales":15.95,"fees":1.97,"costs":9.97,"profit":4.01,"margin":0.251411},{"savedAt":"2026-08-15","ch":"Etsy","qty":1,"price":46.0,"ship":7.95,"disc":4.5,"taxPct":7.0,"offsite":"No","unitCost":19.33,"label":6.4,"sales":49.45,"fees":5.25,"costs":25.73,"profit":18.47,"margin":0.373509},{"savedAt":"2026-08-17","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"Yes","unitCost":11.55,"label":4.6,"sales":29.95,"fees":7.85,"costs":16.15,"profit":5.95,"margin":0.198664},{"savedAt":"2026-08-19","ch":"Etsy","qty":2,"price":46.0,"ship":7.95,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":19.33,"label":8.2,"sales":99.95,"fees":10.36,"costs":46.86,"profit":42.73,"margin":0.427514},{"savedAt":"2026-08-21","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":11.55,"label":4.6,"sales":29.95,"fees":3.36,"costs":16.15,"profit":10.44,"margin":0.348581},{"savedAt":"2026-08-21","ch":"Etsy","qty":2,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":11.55,"label":6.4,"sales":53.95,"fees":5.78,"costs":29.5,"profit":18.67,"margin":0.346061},{"savedAt":"2026-08-23","ch":"Etsy","qty":1,"price":46.0,"ship":7.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":19.33,"label":6.4,"sales":53.95,"fees":5.69,"costs":25.73,"profit":22.53,"margin":0.417609},{"savedAt":"2026-08-25","ch":"Shopify","qty":2,"price":32.0,"ship":0.0,"disc":6.5,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":7.0,"sales":57.5,"fees":1.97,"costs":35.84,"profit":19.69,"margin":0.342435},{"savedAt":"2026-08-26","ch":"Etsy","qty":3,"price":14.5,"ship":4.5,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":6.63,"label":7.5,"sales":48.0,"fees":5.41,"costs":27.39,"profit":15.2,"margin":0.316667},{"savedAt":"2026-08-27","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":11.55,"label":4.6,"sales":29.95,"fees":3.36,"costs":16.15,"profit":10.44,"margin":0.348581},{"savedAt":"2026-09-02","ch":"Etsy","qty":1,"price":46.0,"ship":7.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":19.33,"label":6.4,"sales":53.95,"fees":5.69,"costs":25.73,"profit":22.53,"margin":0.417609},{"savedAt":"2026-09-03","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.23,"costs":19.62,"profit":11.15,"margin":0.348438},{"savedAt":"2026-09-03","ch":"Shopify","qty":1,"price":36.0,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":12.9,"label":5.1,"sales":36.0,"fees":1.42,"costs":18.0,"profit":16.58,"margin":0.460556},{"savedAt":"2026-09-04","ch":"Etsy","qty":2,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":11.55,"label":6.4,"sales":53.95,"fees":5.78,"costs":29.5,"profit":18.67,"margin":0.346061},{"savedAt":"2026-09-09","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.29,"costs":19.62,"profit":11.09,"margin":0.346562},{"savedAt":"2026-09-10","ch":"Etsy","qty":2,"price":14.5,"ship":4.5,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":6.63,"label":5.7,"sales":33.5,"fees":3.91,"costs":18.96,"profit":10.63,"margin":0.317313},{"savedAt":"2026-09-11","ch":"Etsy","qty":1,"price":46.0,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":19.33,"label":6.4,"sales":46.0,"fees":4.92,"costs":25.73,"profit":15.35,"margin":0.333696},{"savedAt":"2026-09-11","ch":"Etsy","qty":3,"price":46.0,"ship":7.95,"disc":0.0,"taxPct":7.0,"offsite":"Yes","unitCost":19.33,"label":10.0,"sales":145.95,"fees":36.92,"costs":67.99,"profit":41.04,"margin":0.281192},{"savedAt":"2026-09-12","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":0.0,"offsite":"Yes","unitCost":11.55,"label":4.6,"sales":29.95,"fees":7.79,"costs":16.15,"profit":6.01,"margin":0.200668},{"savedAt":"2026-09-12","ch":"Etsy","qty":2,"price":46.0,"ship":7.95,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":19.33,"label":8.2,"sales":99.95,"fees":10.36,"costs":46.86,"profit":42.73,"margin":0.427514},{"savedAt":"2026-09-15","ch":"Etsy","qty":2,"price":11.5,"ship":4.5,"disc":2.5,"taxPct":7.0,"offsite":"No","unitCost":7.5,"label":5.4,"sales":25.0,"fees":3.08,"costs":20.4,"profit":1.52,"margin":0.0608},{"savedAt":"2026-09-16","ch":"Etsy","qty":2,"price":11.5,"ship":4.5,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":7.5,"label":5.4,"sales":27.5,"fees":3.27,"costs":20.4,"profit":3.83,"margin":0.139273},{"savedAt":"2026-09-18","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"Yes","unitCost":11.55,"label":4.6,"sales":29.95,"fees":7.85,"costs":16.15,"profit":5.95,"margin":0.198664},{"savedAt":"2026-09-23","ch":"Etsy","qty":1,"price":14.5,"ship":4.5,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":6.63,"label":3.9,"sales":19.0,"fees":2.26,"costs":10.53,"profit":6.21,"margin":0.326842},{"savedAt":"2026-09-23","ch":"Etsy","qty":1,"price":12.0,"ship":4.95,"disc":0.0,"taxPct":7.02,"offsite":"No","unitCost":6.17,"label":3.8,"sales":16.95,"fees":2.09,"costs":9.97,"profit":4.89,"margin":0.288496},{"savedAt":"2026-09-23","ch":"Shopify","qty":1,"price":36.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":12.9,"label":5.1,"sales":36.0,"fees":1.34,"costs":18.0,"profit":16.66,"margin":0.462778},{"savedAt":"2026-09-24","ch":"Etsy","qty":2,"price":46.0,"ship":7.95,"disc":0.0,"taxPct":7.0,"offsite":"Yes","unitCost":19.33,"label":8.2,"sales":99.95,"fees":25.35,"costs":46.86,"profit":27.74,"margin":0.277539},{"savedAt":"2026-09-26","ch":"Etsy","qty":1,"price":12.0,"ship":4.95,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":6.17,"label":3.8,"sales":16.95,"fees":2.06,"costs":9.97,"profit":4.92,"margin":0.290265},{"savedAt":"2026-09-28","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":11.55,"label":4.6,"sales":29.95,"fees":3.36,"costs":16.15,"profit":10.44,"margin":0.348581},{"savedAt":"2026-10-02","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":11.55,"label":4.6,"sales":29.95,"fees":3.36,"costs":16.15,"profit":10.44,"margin":0.348581},{"savedAt":"2026-10-03","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.29,"costs":19.62,"profit":11.09,"margin":0.346562},{"savedAt":"2026-10-03","ch":"Shopify","qty":2,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":7.0,"sales":64.0,"fees":2.16,"costs":35.84,"profit":26.0,"margin":0.40625},{"savedAt":"2026-10-03","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.29,"costs":19.62,"profit":11.09,"margin":0.346562},{"savedAt":"2026-10-06","ch":"Shopify","qty":1,"price":36.0,"ship":0.0,"disc":3.5,"taxPct":0.0,"offsite":"No","unitCost":12.9,"label":5.1,"sales":32.5,"fees":1.24,"costs":18.0,"profit":13.26,"margin":0.408},{"savedAt":"2026-10-10","ch":"Etsy","qty":2,"price":46.0,"ship":7.95,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":19.33,"label":8.2,"sales":99.95,"fees":10.36,"costs":46.86,"profit":42.73,"margin":0.427514},{"savedAt":"2026-10-10","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.29,"costs":19.62,"profit":11.09,"margin":0.346562},{"savedAt":"2026-10-13","ch":"Etsy","qty":1,"price":11.5,"ship":4.5,"disc":0.0,"taxPct":7.0,"offsite":"Yes","unitCost":7.5,"label":3.6,"sales":16.0,"fees":4.4,"costs":11.1,"profit":0.5,"margin":0.03125},{"savedAt":"2026-10-13","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":11.55,"label":4.6,"sales":29.95,"fees":3.36,"costs":16.15,"profit":10.44,"margin":0.348581},{"savedAt":"2026-10-14","ch":"Shopify","qty":1,"price":36.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":12.9,"label":5.1,"sales":36.0,"fees":1.34,"costs":18.0,"profit":16.66,"margin":0.462778},{"savedAt":"2026-10-16","ch":"Etsy","qty":1,"price":46.0,"ship":7.95,"disc":0.0,"taxPct":7.01,"offsite":"Yes","unitCost":19.33,"label":6.4,"sales":53.95,"fees":13.78,"costs":25.73,"profit":14.44,"margin":0.267655},{"savedAt":"2026-10-16","ch":"Etsy","qty":1,"price":11.5,"ship":4.5,"disc":1.0,"taxPct":7.0,"offsite":"Yes","unitCost":7.5,"label":3.6,"sales":15.0,"fees":4.16,"costs":11.1,"profit":-0.26,"margin":-0.017333},{"savedAt":"2026-10-18","ch":"Shopify","qty":1,"price":36.0,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":12.9,"label":5.1,"sales":36.0,"fees":1.42,"costs":18.0,"profit":16.58,"margin":0.460556},{"savedAt":"2026-10-19","ch":"Etsy","qty":1,"price":14.5,"ship":4.5,"disc":1.5,"taxPct":7.03,"offsite":"Yes","unitCost":6.63,"label":3.9,"sales":17.5,"fees":4.78,"costs":10.53,"profit":2.19,"margin":0.125143},{"savedAt":"2026-10-20","ch":"Shopify","qty":2,"price":58.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":24.33,"label":10.7,"sales":116.0,"fees":3.66,"costs":59.36,"profit":52.98,"margin":0.456724},{"savedAt":"2026-10-21","ch":"Etsy","qty":1,"price":46.0,"ship":7.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":19.33,"label":6.4,"sales":53.95,"fees":5.69,"costs":25.73,"profit":22.53,"margin":0.417609},{"savedAt":"2026-10-24","ch":"Etsy","qty":1,"price":46.0,"ship":7.95,"disc":4.5,"taxPct":7.0,"offsite":"No","unitCost":19.33,"label":6.4,"sales":49.45,"fees":5.25,"costs":25.73,"profit":18.47,"margin":0.373509},{"savedAt":"2026-10-24","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.23,"costs":19.62,"profit":11.15,"margin":0.348438},{"savedAt":"2026-10-25","ch":"Etsy","qty":2,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":11.55,"label":6.4,"sales":53.95,"fees":5.89,"costs":29.5,"profit":18.56,"margin":0.344022},{"savedAt":"2026-10-27","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":11.55,"label":4.6,"sales":29.95,"fees":3.36,"costs":16.15,"profit":10.44,"margin":0.348581},{"savedAt":"2026-10-28","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"Yes","unitCost":11.55,"label":4.6,"sales":29.95,"fees":7.85,"costs":16.15,"profit":5.95,"margin":0.198664},{"savedAt":"2026-10-28","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.29,"costs":19.62,"profit":11.09,"margin":0.346562},{"savedAt":"2026-11-01","ch":"Etsy","qty":1,"price":46.0,"ship":7.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":19.33,"label":6.4,"sales":53.95,"fees":5.69,"costs":25.73,"profit":22.53,"margin":0.417609},{"savedAt":"2026-11-01","ch":"Etsy","qty":1,"price":12.0,"ship":4.95,"disc":0.0,"taxPct":7.02,"offsite":"No","unitCost":6.17,"label":3.8,"sales":16.95,"fees":2.09,"costs":9.97,"profit":4.89,"margin":0.288496},{"savedAt":"2026-11-02","ch":"Etsy","qty":1,"price":46.0,"ship":7.95,"disc":4.5,"taxPct":7.0,"offsite":"No","unitCost":19.33,"label":6.4,"sales":49.45,"fees":5.25,"costs":25.73,"profit":18.47,"margin":0.373509},{"savedAt":"2026-11-02","ch":"Shopify","qty":2,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":7.0,"sales":64.0,"fees":2.16,"costs":35.84,"profit":26.0,"margin":0.40625},{"savedAt":"2026-11-03","ch":"Etsy","qty":1,"price":46.0,"ship":7.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":19.33,"label":6.4,"sales":53.95,"fees":5.69,"costs":25.73,"profit":22.53,"margin":0.417609},{"savedAt":"2026-11-04","ch":"Etsy","qty":1,"price":12.0,"ship":4.95,"disc":1.0,"taxPct":7.02,"offsite":"No","unitCost":6.17,"label":3.8,"sales":15.95,"fees":2.0,"costs":9.97,"profit":3.98,"margin":0.24953},{"savedAt":"2026-11-04","ch":"Etsy","qty":1,"price":14.5,"ship":4.5,"disc":1.5,"taxPct":0.0,"offsite":"No","unitCost":6.63,"label":3.9,"sales":17.5,"fees":2.12,"costs":10.53,"profit":4.85,"margin":0.277143},{"savedAt":"2026-11-05","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.29,"costs":19.62,"profit":11.09,"margin":0.346562},{"savedAt":"2026-11-06","ch":"Etsy","qty":1,"price":14.5,"ship":4.5,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":6.63,"label":3.9,"sales":19.0,"fees":2.3,"costs":10.53,"profit":6.17,"margin":0.324737},{"savedAt":"2026-11-06","ch":"Etsy","qty":3,"price":12.0,"ship":4.95,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":6.17,"label":7.4,"sales":40.95,"fees":4.74,"costs":25.91,"profit":10.3,"margin":0.251526},{"savedAt":"2026-11-07","ch":"Shopify","qty":2,"price":36.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":12.9,"label":6.9,"sales":72.0,"fees":2.39,"costs":32.7,"profit":36.91,"margin":0.512639},{"savedAt":"2026-11-09","ch":"Etsy","qty":1,"price":46.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":19.33,"label":6.4,"sales":46.0,"fees":4.82,"costs":25.73,"profit":15.45,"margin":0.33587},{"savedAt":"2026-11-10","ch":"Etsy","qty":2,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":11.55,"label":6.4,"sales":53.95,"fees":5.89,"costs":29.5,"profit":18.56,"margin":0.344022},{"savedAt":"2026-11-11","ch":"Etsy","qty":1,"price":14.5,"ship":4.5,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":6.63,"label":3.9,"sales":19.0,"fees":2.3,"costs":10.53,"profit":6.17,"margin":0.324737},{"savedAt":"2026-11-12","ch":"Etsy","qty":1,"price":12.0,"ship":4.95,"disc":0.0,"taxPct":7.02,"offsite":"No","unitCost":6.17,"label":3.8,"sales":16.95,"fees":2.09,"costs":9.97,"profit":4.89,"margin":0.288496},{"savedAt":"2026-11-13","ch":"Etsy","qty":2,"price":12.0,"ship":4.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":6.17,"label":5.6,"sales":28.95,"fees":3.46,"costs":17.94,"profit":7.55,"margin":0.260794},{"savedAt":"2026-11-13","ch":"Etsy","qty":1,"price":46.0,"ship":7.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":19.33,"label":6.4,"sales":53.95,"fees":5.69,"costs":25.73,"profit":22.53,"margin":0.417609},{"savedAt":"2026-11-13","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.23,"costs":19.62,"profit":11.15,"margin":0.348438},{"savedAt":"2026-11-16","ch":"Etsy","qty":3,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":11.55,"label":8.2,"sales":77.95,"fees":8.42,"costs":42.85,"profit":26.68,"margin":0.342271},{"savedAt":"2026-11-16","ch":"Etsy","qty":1,"price":46.0,"ship":7.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":19.33,"label":6.4,"sales":53.95,"fees":5.69,"costs":25.73,"profit":22.53,"margin":0.417609},{"savedAt":"2026-11-18","ch":"Shopify","qty":2,"price":36.0,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":12.9,"label":6.9,"sales":72.0,"fees":2.53,"costs":32.7,"profit":36.77,"margin":0.510694},{"savedAt":"2026-11-20","ch":"Etsy","qty":2,"price":46.0,"ship":7.95,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":19.33,"label":8.2,"sales":99.95,"fees":10.36,"costs":46.86,"profit":42.73,"margin":0.427514},{"savedAt":"2026-11-21","ch":"Etsy","qty":1,"price":14.5,"ship":4.5,"disc":0.0,"taxPct":7.0,"offsite":"Yes","unitCost":6.63,"label":3.9,"sales":19.0,"fees":5.15,"costs":10.53,"profit":3.32,"margin":0.174737},{"savedAt":"2026-11-23","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":11.55,"label":4.6,"sales":29.95,"fees":3.36,"costs":16.15,"profit":10.44,"margin":0.348581},{"savedAt":"2026-11-24","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"Yes","unitCost":11.55,"label":4.6,"sales":29.95,"fees":7.85,"costs":16.15,"profit":5.95,"margin":0.198664},{"savedAt":"2026-11-24","ch":"Etsy","qty":1,"price":11.5,"ship":4.5,"disc":0.0,"taxPct":7.0,"offsite":"Yes","unitCost":7.5,"label":3.6,"sales":16.0,"fees":4.4,"costs":11.1,"profit":0.5,"margin":0.03125},{"savedAt":"2026-11-25","ch":"Etsy","qty":1,"price":11.5,"ship":4.5,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":7.5,"label":3.6,"sales":16.0,"fees":1.97,"costs":11.1,"profit":2.93,"margin":0.183125},{"savedAt":"2026-11-28","ch":"Shopify","qty":2,"price":58.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":24.33,"label":10.7,"sales":116.0,"fees":3.66,"costs":59.36,"profit":52.98,"margin":0.456724},{"savedAt":"2026-12-01","ch":"Shopify","qty":1,"price":36.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":12.9,"label":5.1,"sales":36.0,"fees":1.34,"costs":18.0,"profit":16.66,"margin":0.462778},{"savedAt":"2026-12-01","ch":"Shopify","qty":2,"price":36.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":12.9,"label":6.9,"sales":72.0,"fees":2.39,"costs":32.7,"profit":36.91,"margin":0.512639},{"savedAt":"2026-12-01","ch":"Shopify","qty":2,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":7.0,"sales":64.0,"fees":2.16,"costs":35.84,"profit":26.0,"margin":0.40625},{"savedAt":"2026-12-02","ch":"Etsy","qty":1,"price":12.0,"ship":4.95,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":6.17,"label":3.8,"sales":16.95,"fees":2.06,"costs":9.97,"profit":4.92,"margin":0.290265},{"savedAt":"2026-12-02","ch":"Shopify","qty":1,"price":36.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":12.9,"label":5.1,"sales":36.0,"fees":1.34,"costs":18.0,"profit":16.66,"margin":0.462778},{"savedAt":"2026-12-06","ch":"Etsy","qty":2,"price":11.5,"ship":4.5,"disc":0.0,"taxPct":7.02,"offsite":"No","unitCost":7.5,"label":5.4,"sales":27.5,"fees":3.32,"costs":20.4,"profit":3.78,"margin":0.137455},{"savedAt":"2026-12-06","ch":"Shopify","qty":2,"price":32.0,"ship":0.0,"disc":6.5,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":7.0,"sales":57.5,"fees":1.97,"costs":35.84,"profit":19.69,"margin":0.342435},{"savedAt":"2026-12-08","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":11.55,"label":4.6,"sales":29.95,"fees":3.36,"costs":16.15,"profit":10.44,"margin":0.348581},{"savedAt":"2026-12-08","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.23,"costs":19.62,"profit":11.15,"margin":0.348438},{"savedAt":"2026-12-08","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.23,"costs":19.62,"profit":11.15,"margin":0.348438},{"savedAt":"2026-12-09","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"Yes","unitCost":11.55,"label":4.6,"sales":29.95,"fees":7.85,"costs":16.15,"profit":5.95,"margin":0.198664},{"savedAt":"2026-12-11","ch":"Etsy","qty":1,"price":11.5,"ship":4.5,"disc":0.0,"taxPct":7.0,"offsite":"Yes","unitCost":7.5,"label":3.6,"sales":16.0,"fees":4.4,"costs":11.1,"profit":0.5,"margin":0.03125},{"savedAt":"2026-12-14","ch":"Etsy","qty":1,"price":14.5,"ship":4.5,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":6.63,"label":3.9,"sales":19.0,"fees":2.3,"costs":10.53,"profit":6.17,"margin":0.324737},{"savedAt":"2026-12-14","ch":"Shopify","qty":1,"price":58.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":24.33,"label":8.9,"sales":58.0,"fees":1.98,"costs":33.23,"profit":22.79,"margin":0.392931},{"savedAt":"2026-12-16","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":0.0,"offsite":"Yes","unitCost":11.55,"label":4.6,"sales":29.95,"fees":7.79,"costs":16.15,"profit":6.01,"margin":0.200668},{"savedAt":"2026-12-18","ch":"Etsy","qty":1,"price":12.0,"ship":4.95,"disc":0.0,"taxPct":7.02,"offsite":"No","unitCost":6.17,"label":3.8,"sales":16.95,"fees":2.09,"costs":9.97,"profit":4.89,"margin":0.288496},{"savedAt":"2026-12-18","ch":"Shopify","qty":3,"price":36.0,"ship":0.0,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":12.9,"label":8.7,"sales":108.0,"fees":3.65,"costs":47.4,"profit":56.95,"margin":0.527315},{"savedAt":"2026-12-20","ch":"Etsy","qty":2,"price":12.0,"ship":4.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":6.17,"label":5.6,"sales":28.95,"fees":3.46,"costs":17.94,"profit":7.55,"margin":0.260794},{"savedAt":"2026-12-20","ch":"Etsy","qty":3,"price":11.5,"ship":4.5,"disc":3.5,"taxPct":7.01,"offsite":"Yes","unitCost":7.5,"label":7.2,"sales":35.5,"fees":9.63,"costs":29.7,"profit":-3.83,"margin":-0.107887},{"savedAt":"2026-12-22","ch":"Etsy","qty":1,"price":14.5,"ship":4.5,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":6.63,"label":3.9,"sales":19.0,"fees":2.3,"costs":10.53,"profit":6.17,"margin":0.324737},{"savedAt":"2026-12-23","ch":"Etsy","qty":2,"price":11.5,"ship":4.5,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":7.5,"label":5.4,"sales":27.5,"fees":3.27,"costs":20.4,"profit":3.83,"margin":0.139273},{"savedAt":"2026-12-24","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":11.55,"label":4.6,"sales":29.95,"fees":3.36,"costs":16.15,"profit":10.44,"margin":0.348581},{"savedAt":"2026-12-25","ch":"Shopify","qty":1,"price":32.0,"ship":0.0,"disc":0.0,"taxPct":0.0,"offsite":"No","unitCost":14.42,"label":5.2,"sales":32.0,"fees":1.23,"costs":19.62,"profit":11.15,"margin":0.348438},{"savedAt":"2026-12-26","ch":"Etsy","qty":3,"price":12.0,"ship":4.95,"disc":0.0,"taxPct":7.01,"offsite":"Yes","unitCost":6.17,"label":7.4,"sales":40.95,"fees":10.96,"costs":25.91,"profit":4.08,"margin":0.099634},{"savedAt":"2026-12-26","ch":"Etsy","qty":1,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.01,"offsite":"No","unitCost":11.55,"label":4.6,"sales":29.95,"fees":3.36,"costs":16.15,"profit":10.44,"margin":0.348581},{"savedAt":"2026-12-28","ch":"Etsy","qty":3,"price":24.0,"ship":5.95,"disc":0.0,"taxPct":7.0,"offsite":"No","unitCost":11.55,"label":8.2,"sales":77.95,"fees":8.42,"costs":42.85,"profit":26.68,"margin":0.342271}]};
+const PLANS = {
+  Basic: { card: 2.9, fix: 0.30, plan: 39 },
+  Grow: { card: 2.7, fix: 0.30, plan: 105 },
+  Advanced: { card: 2.5, fix: 0.30, plan: 399 },
+  Plus: { card: 2.25, fix: 0.30, plan: 2300 }
+};
+
+let state = null;
+let armedKey = null;
+let toastTimer = null;
+
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function sampleState() { const s = clone(SAMPLE); s.isSample = true; return s; }
+function blankState() {
+  return { isSample: false, settings: clone(SAMPLE.settings), orders: [] };
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s && s.settings && Array.isArray(s.orders)) {
+        if (typeof s.isSample !== 'boolean') s.isSample = false;
+        state = s; return;
+      }
+    }
+  } catch (e) {}
+  state = sampleState();
+}
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  if (toastTimer && typeof clearTimeout === 'function') { try { clearTimeout(toastTimer); } catch (e) {} }
+  toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+}
+function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function fmt(n) {
+  const v = Number(n || 0);
+  const neg = v < 0;
+  const s = (Math.round(Math.abs(v) * 100) / 100).toFixed(2);
+  const parts = s.split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (neg ? '-$' : '$') + parts.join('.');
+}
+function pct(n) { return (Math.round((Number(n) || 0) * 1000) / 10).toFixed(1) + '%'; }
+function round2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+function ceil2(n) { return Math.ceil((Number(n) || 0) * 100 - 0.0000001) / 100; }
+
+/* Blank is always allowed while typing. A number is only fixed on blur / change. */
+function rawNum(id) {
+  const el = document.getElementById(id);
+  const raw = String(el.value === null || el.value === undefined ? '' : el.value).trim();
+  if (raw === '') return null;
+  const v = parseFloat(raw);
+  return isFinite(v) ? v : null;
+}
+function num(id) { const v = rawNum(id); return v === null ? 0 : v; }
+function readNumField(id, fallback) {
+  const el = document.getElementById(id);
+  const raw = String(el.value === null || el.value === undefined ? '' : el.value).trim();
+  if (raw === '') { el.value = fallback; return fallback; }
+  const v = parseFloat(raw);
+  if (!isFinite(v)) { el.value = fallback; return fallback; }
+  return v;
+}
+
+/* ── Core fee math (mirrors the Excel workbook) ── */
+function feesFor(ch, qty, price, ship, disc, tax, offsite, s) {
+  const q = Math.max(1, Number(qty) || 1);
+  const items = round2(price * q - disc);
+  const sales = round2(items + ship);
+  const taxAmt = round2(tax * (sales) / 100);
+  const out = { items: items, sales: sales, taxAmt: taxAmt, listing: 0, tx: 0, proc: 0, offsite: 0, total: 0 };
+  if (ch === 'Etsy') {
+    out.listing = round2(s.etsyList * q);
+    out.tx = round2(s.etsyTx / 100 * (items + ship));
+    out.proc = round2(s.etsyProc / 100 * (sales + taxAmt) + s.etsyFix);
+    if (offsite === 'Yes') out.offsite = round2(Math.min(s.offCap, s.offPct / 100 * (items + ship)));
+    out.total = round2(out.listing + out.tx + out.proc + out.offsite);
+  } else {
+    out.proc = round2(s.shopCard / 100 * (sales + taxAmt) + s.shopFix);
+    out.total = round2(out.proc);
+  }
+  return out;
+}
+function priceTargets(ch, qty, ship, unitCost, label, targetPct, s) {
+  // Break-even and target-margin listing price for a single unit (shipping charge held as is).
+  const cost = round2(unitCost * 1 + label);
+  const varPct = ch === 'Etsy' ? (s.etsyTx + s.etsyProc) / 100 : s.shopCard / 100;
+  const fixed = ch === 'Etsy' ? (s.etsyList + s.etsyFix) : s.shopFix;
+  const be = (cost + fixed - ship * (1 - varPct)) / (1 - varPct);
+  const denom = 1 - varPct - targetPct / 100;
+  const tp = denom > 0 ? (cost + fixed) / denom - ship : NaN;
+  return { be: ceil2(be), tp: isFinite(tp) ? ceil2(tp) : NaN };
+}
+
+/* ── Tabs ── */
+function showTab(name) {
+  if (armedKey) { armedKey = null; refreshStaticUI(); renderOrders(); }
+  const panels = document.querySelectorAll('.panel');
+  for (let i = 0; i < panels.length; i++) panels[i].classList.toggle('active', panels[i].id === 'panel-' + name);
+  const btns = document.querySelectorAll('.tab-btn');
+  for (let i = 0; i < btns.length; i++) btns[i].classList.toggle('active', btns[i].getAttribute('data-tab') === name);
+  if (name === 'orders') renderOrders();
+  if (name === 'check') previewSale();
+}
+
+/* ── Inline 2-step confirm + toast + sample banner ── */
+function twoStep(key, fn) {
+  if (armedKey !== key) {
+    armedKey = key;
+    refreshStaticUI();
+    renderOrders();
+    toast('Tap again to confirm. Tap Cancel to stop.');
+    return;
+  }
+  armedKey = null;
+  refreshStaticUI();
+  fn();
+}
+function cancelArmed() {
+  if (!armedKey) return;
+  armedKey = null;
+  refreshStaticUI();
+  renderOrders();
+  toast('Cancelled — nothing changed');
+}
+function refreshStaticUI() {
+  const btns = document.querySelectorAll('[data-twostep]');
+  for (let i = 0; i < btns.length; i++) {
+    const b = btns[i];
+    const key = b.getAttribute('data-twostep');
+    const on = armedKey === key;
+    b.classList.toggle('armed', on);
+    const main = (typeof b.querySelector === 'function') ? b.querySelector('.btn-main') : null;
+    if (main) main.textContent = on ? b.getAttribute('data-armed-label') : b.getAttribute('data-label');
+  }
+  const cancels = document.querySelectorAll('[data-cancel-for]');
+  for (let i = 0; i < cancels.length; i++) cancels[i].hidden = armedKey !== cancels[i].getAttribute('data-cancel-for');
+  renderSampleBanner();
+}
+function renderSampleBanner() {
+  const b = document.getElementById('sampleBanner');
+  if (!b) return;
+  const on = !!(state && state.isSample);
+  b.hidden = !on;
+  if (!on) return;
+  const note = document.getElementById('sampleBannerNote');
+  if (!note) return;
+  const n = state.orders.length;
+  if (armedKey === 'clearSample') {
+    note.textContent = 'Really clear? All ' + n + ' example orders will be removed and you will get a blank calculator. Tap Cancel to keep them.';
+  } else {
+    note.textContent = 'The ' + n + ' orders below are example data (Willow & Pine Candle Co., 2026) — not your own sales. Save your own sale or tap [Clear & Start My Own] and the examples disappear.';
+  }
+}
+
+/* ── Price Check ── */
+function currentSale() {
+  const s = state.settings;
+  const ch = document.getElementById('fChannel').value;
+  const qty = Math.max(1, Number(num('fQty')) || 1);
+  const price = num('fPrice');
+  const ship = num('fShip');
+  const disc = num('fDisc');
+  const taxPct = num('fTax');
+  const unitCost = num('fCost');
+  const label = num('fLabel');
+  const offsite = document.getElementById('fOff').value;
+  const target = num('fTarget');
+  const f = feesFor(ch, qty, price, ship, disc, taxPct, offsite, s);
+  const costs = round2(unitCost * qty + label);
+  const profit = round2(f.sales - f.total - costs);
+  const margin = f.sales > 0 ? profit / f.sales : 0;
+  const pt = priceTargets(ch, qty, ship, unitCost, label, target, s);
+  return {
+    ch: ch, qty: qty, price: price, ship: ship, disc: disc, taxPct: taxPct, unitCost: unitCost, label: label,
+    offsite: offsite, target: target, items: f.items, sales: f.sales, taxAmt: f.taxAmt, listing: f.listing,
+    tx: f.tx, proc: f.proc, offFee: f.offsite, fees: f.total, costs: costs, profit: profit, margin: margin,
+    breakEven: pt.be, targetPrice: pt.tp
+  };
+}
+function previewSale() {
+  const c = currentSale();
+  document.getElementById('heroProfit').textContent = fmt(c.profit);
+  let sub = pct(c.margin) + ' margin · fees ' + pct(c.sales > 0 ? c.fees / c.sales : 0) + ' of sales';
+  if (c.profit < 0) sub += ' · <span class="pill danger">Loss at this price</span>';
+  else if (c.margin < c.target / 100) sub += ' · <span class="pill warn">Below your ' + c.target + '% target — try ' + fmt(c.targetPrice) + '</span>';
+  else sub += ' · <span class="pill ok">On or above your ' + c.target + '% target</span>';
+  if (c.ch === 'Etsy' && c.offsite === 'Yes') sub += ' <span class="pill brand">Includes Offsite Ads fee</span>';
+  document.getElementById('heroSub').innerHTML = sub;
+  let feeRows = '';
+  if (c.ch === 'Etsy') {
+    feeRows =
+      '<div class="row"><span class="k">Listing fee (' + fmt(state.settings.etsyList) + ' × ' + c.qty + ')</span><span class="v">− ' + fmt(c.listing) + '</span></div>' +
+      '<div class="row"><span class="k">Transaction fee (' + state.settings.etsyTx + '%)</span><span class="v">− ' + fmt(c.tx) + '</span></div>' +
+      '<div class="row"><span class="k">Payment processing (' + state.settings.etsyProc + '% + ' + fmt(state.settings.etsyFix) + ')</span><span class="v">− ' + fmt(c.proc) + '</span></div>' +
+      '<div class="row"><span class="k">Offsite Ads fee</span><span class="v">− ' + fmt(c.offFee) + '</span></div>';
+  } else {
+    feeRows =
+      '<div class="row"><span class="k">Card processing (' + state.settings.shopCard + '% + ' + fmt(state.settings.shopFix) + ')</span><span class="v">− ' + fmt(c.proc) + '</span></div>';
+  }
+  document.getElementById('saleRows').innerHTML =
+    '<div class="row"><span class="k">Sales (price × qty − discount + shipping)</span><span class="v">' + fmt(c.sales) + '</span></div>' +
+    feeRows +
+    '<div class="row"><span class="k">Total fees</span><span class="v">− ' + fmt(c.fees) + '</span></div>' +
+    '<div class="row"><span class="k">Product cost + shipping label</span><span class="v">− ' + fmt(c.costs) + '</span></div>' +
+    '<div class="row"><span class="k">Sales tax collected (passed through, not yours)</span><span class="v">' + fmt(c.taxAmt) + '</span></div>' +
+    '<div class="row"><span class="k">Break-even price</span><span class="v">' + fmt(c.breakEven) + '</span></div>' +
+    '<div class="row"><span class="k">Price for ' + c.target + '% margin</span><span class="v">' + (isFinite(c.targetPrice) ? fmt(c.targetPrice) : '—') + '</span></div>' +
+    '<div class="row total"><span class="k">Profit per sale</span><span class="v">' + fmt(c.profit) + '</span></div>';
+}
+function saveOrder() {
+  const c = currentSale();
+  if (!(c.price > 0)) { toast('Enter a listing price first (more than $0)'); return; }
+  const wasSample = state.isSample;
+  if (wasSample) state = blankState();
+  state.orders.unshift({
+    savedAt: todayStr(), ch: c.ch, qty: c.qty, price: c.price, ship: c.ship, disc: c.disc, taxPct: c.taxPct,
+    offsite: c.offsite, unitCost: c.unitCost, label: c.label, sales: c.sales, fees: c.fees, costs: c.costs,
+    profit: c.profit, margin: c.margin
+  });
+  save();
+  renderAll();
+  toast(wasSample ? 'Sample data cleared — saved your first order to your own log' : 'Order saved. Profit ' + fmt(c.profit));
+}
+
+/* ── Order Log ── */
+function renderOrders() {
+  const box = document.getElementById('ordersList');
+  if (!box) return;
+  if (!state.orders.length) {
+    box.innerHTML = '<p class="hint">No orders saved yet. Use the Price Check tab and tap "Save Order to Log".</p>';
+    return;
+  }
+  let html = '';
+  for (let i = 0; i < state.orders.length; i++) {
+    const o = state.orders[i];
+    const key = 'order:' + i;
+    const armed = armedKey === key;
+    html += '<div class="list-item">' +
+      '<div class="top"><span class="name">' + esc(o.ch) + ' · ' + fmt(o.price) + ' × ' + (o.qty || 1) + '</span><span class="pill brand">' + esc(o.savedAt || '') + '</span></div>' +
+      '<div class="meta">Sales ' + fmt(o.sales) + ' · Fees ' + fmt(o.fees) + ' · Cost ' + fmt(o.costs) +
+        (o.offsite === 'Yes' ? ' · Offsite Ad sale' : '') + '</div>' +
+      '<div class="nums"><span>Profit <b>' + fmt(o.profit) + '</b></span><span>Margin <b>' + pct(o.margin) + '</b></span></div>' +
+      '<div class="acts">' +
+        '<button type="button" class="btn btn-sm btn-danger' + (armed ? ' armed' : '') + '" onclick="delOrder(' + i + ')">' + (armed ? 'Tap again to confirm' : 'Delete') + '</button>' +
+        (armed ? '<button type="button" class="btn btn-sm btn-ghost" onclick="cancelArmed()">Cancel</button>' : '') +
+      '</div></div>';
+  }
+  box.innerHTML = html;
+}
+function delOrder(i) {
+  const key = 'order:' + i;
+  if (armedKey !== key) { armedKey = key; renderOrders(); refreshStaticUI(); toast('Tap again to confirm — deletes this order'); return; }
+  armedKey = null;
+  state.orders.splice(i, 1);
+  if (state.isSample && state.orders.length === 0) state.isSample = false;
+  save();
+  renderAll();
+  toast('Order deleted');
+}
+function updateKPIs() {
+  let sales = 0, fees = 0, profit = 0;
+  state.orders.forEach(function (o) {
+    sales += Number(o.sales) || 0;
+    fees += Number(o.fees) || 0;
+    profit += Number(o.profit) || 0;
+  });
+  document.getElementById('kpiSales').textContent = fmt(sales);
+  document.getElementById('kpiFees').textContent = fmt(fees);
+  document.getElementById('kpiProfit').textContent = fmt(profit);
+  document.getElementById('kpiCount').textContent = String(state.orders.length);
+}
+
+/* ── Settings ── */
+function applySettingsToForm() {
+  const s = state.settings;
+  document.getElementById('sList').value = s.etsyList;
+  document.getElementById('sTx').value = s.etsyTx;
+  document.getElementById('sProc').value = s.etsyProc;
+  document.getElementById('sFix').value = s.etsyFix;
+  document.getElementById('sOffPct').value = s.offPct;
+  document.getElementById('sOffCap').value = s.offCap;
+  document.getElementById('sPlan').value = s.shopPlan;
+  document.getElementById('sCard').value = s.shopCard;
+  document.getElementById('sShopFix').value = s.shopFix;
+  document.getElementById('sTarget').value = s.target;
+  document.getElementById('fTarget').value = s.target;
+}
+function applyPlan() {
+  const p = document.getElementById('sPlan').value;
+  const pl = PLANS[p];
+  if (!pl) return;
+  document.getElementById('sCard').value = pl.card;
+  document.getElementById('sShopFix').value = pl.fix;
+}
+function softCommitSettings() {
+  const s = state.settings;
+  s.etsyList = readNumField('sList', s.etsyList);
+  s.etsyTx = readNumField('sTx', s.etsyTx);
+  s.etsyProc = readNumField('sProc', s.etsyProc);
+  s.etsyFix = readNumField('sFix', s.etsyFix);
+  s.offPct = readNumField('sOffPct', s.offPct);
+  s.offCap = readNumField('sOffCap', s.offCap);
+  s.shopPlan = document.getElementById('sPlan').value;
+  s.shopCard = readNumField('sCard', s.shopCard);
+  s.shopFix = readNumField('sShopFix', s.shopFix);
+  s.target = readNumField('sTarget', s.target);
+  save();
+}
+function saveSettings() {
+  softCommitSettings();
+  document.getElementById('fTarget').value = state.settings.target;
+  previewSale();
+  toast('Settings saved — applied to the Price Check');
+}
+
+/* ── Backup / CSV / sample ── */
+function exportCSV() {
+  if (!state.orders.length) { toast('Save at least one order first'); return; }
+  const cols = ['savedAt', 'ch', 'qty', 'price', 'ship', 'disc', 'taxPct', 'offsite', 'unitCost', 'label', 'sales', 'fees', 'costs', 'profit', 'margin'];
+  const csv = [cols.join(',')].concat(state.orders.map(function (o) {
+    return cols.map(function (k) { return '"' + String(o[k] === null || o[k] === undefined ? '' : o[k]).replace(/"/g, '""') + '"'; }).join(',');
+  })).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = 'Etsy_Shopify_Saved_Orders.csv';
+  a.click();
+  toast('Saved orders exported as a CSV file');
+}
+function downloadBackup() {
+  const payload = { app: 'SmartSheet616 Etsy & Shopify Profit Calculator', savedAt: todayStr(), isSample: state.isSample, settings: state.settings, orders: state.orders };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'SmartSheet616_EtsyShop_Backup.json';
+  a.click();
+  toast('Backup file downloaded');
+}
+function restoreBackup(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function () {
+    try {
+      const data = JSON.parse(reader.result);
+      if (data && data.settings && Array.isArray(data.orders)) {
+        state = { isSample: data.isSample === true, settings: data.settings, orders: data.orders };
+        save();
+        renderAll();
+        toast('Backup restored: ' + state.orders.length + ' orders');
+      } else {
+        toast('That file is not a SmartSheet616 backup (.json)');
+      }
+    } catch (err) {
+      toast('Could not read that backup file. Pick the .json backup from this calculator');
+    }
+    ev.target.value = '';
+  };
+  reader.readAsText(file);
+}
+function doClearSample() {
+  state = blankState();
+  save();
+  renderAll();
+  toast('Sample data cleared — your blank calculator is ready');
+}
+function doResetOrdersOnly() {
+  state.orders = [];
+  if (state.isSample) state.isSample = false;
+  save();
+  renderAll();
+  toast('Saved orders cleared. Fee rates are kept');
+}
+function doLoadSample() {
+  state = sampleState();
+  save();
+  renderAll();
+  toast('Sample data loaded — 234 example orders');
+}
+
+function renderAll() {
+  applySettingsToForm();
+  updateKPIs();
+  renderOrders();
+  previewSale();
+  refreshStaticUI();
+}
+
+(function init() {
+  load();
+  renderAll();
+})();
+</script>
+</body>
+</html>
